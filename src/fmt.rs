@@ -100,8 +100,7 @@ pub fn short_path(p: &str) -> String {
 /// Dernier segment d'un chemin.
 pub fn base_name(p: &str) -> String {
     p.split(['/', '\\'])
-        .filter(|s| !s.is_empty())
-        .next_back()
+        .rfind(|s| !s.is_empty())
         .unwrap_or(p)
         .to_string()
 }

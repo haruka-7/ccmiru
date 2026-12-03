@@ -125,13 +125,10 @@ fn run(terminal: &mut DefaultTerminal, app: &mut App, tick: Duration) -> Result<
 
         let wait = tick.saturating_sub(last_tick.map(|t| t.elapsed()).unwrap_or_default());
         if event::poll(wait)? {
-            match event::read()? {
-                Event::Key(k) if k.kind == KeyEventKind::Press => {
-                    if handle_key(app, k) {
-                        last_tick = None;
-                    }
+            if let Event::Key(k) = event::read()? {
+                if k.kind == KeyEventKind::Press && handle_key(app, k) {
+                    last_tick = None;
                 }
-                _ => {}
             }
         }
         if app.quit {

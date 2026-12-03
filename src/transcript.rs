@@ -169,10 +169,8 @@ impl Transcript {
                     self.title = Some(t.to_string());
                 }
             }
-            "agent-name" => {
-                if self.title.is_none() {
-                    self.title = v["agentName"].as_str().map(str::to_string);
-                }
+            "agent-name" if self.title.is_none() => {
+                self.title = v["agentName"].as_str().map(str::to_string);
             }
             _ => {}
         }
