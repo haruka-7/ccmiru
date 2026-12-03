@@ -26,7 +26,7 @@ Finished subagents stay visible for 15 minutes; the `a` key shows all of them.
 
 ## Installation
 
-Prebuilt Linux and Windows x86_64 binaries are attached to each [release](https://codeberg.org/haruka/ccmiru/releases), with a `SHA256SUMS` file.
+Prebuilt Linux and Windows x86_64 binaries are attached to each [release](https://github.com/haruka-7/ccmiru/releases), with a `SHA256SUMS` file.
 
 With Rust 1.82 or newer, from [crates.io](https://crates.io/crates/ccmiru):
 
