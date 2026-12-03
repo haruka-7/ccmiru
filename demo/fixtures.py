@@ -7,9 +7,11 @@
 Toutes les sessions, projets et messages sont inventés.
 """
 
+import atexit
 import json
 import os
 import shutil
+import subprocess
 import sys
 import time
 from datetime import datetime, timedelta, timezone
@@ -18,6 +20,27 @@ from pathlib import Path
 OPUS = "claude-opus-5-5"
 SONNET = "claude-sonnet-5-5"
 HAIKU = "claude-haiku-5-5"
+
+# Sessions whose PID is still running are shown as active by ccmiru. Keep a few
+# harmless processes alive while the demo runs, then stop them on exit.
+_dummies = []
+
+
+def dummy_pid():
+    proc = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(3600)"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    _dummies.append(proc)
+    return proc.pid
+
+
+@atexit.register
+def _stop_dummies():
+    for proc in _dummies:
+        if proc.poll() is None:
+            proc.terminate()
 
 
 def iso(t):
@@ -123,7 +146,7 @@ def build(root):
     started = int((now - timedelta(hours=2)).timestamp() * 1000)
 
     # 1. Migration d'API, très active, deux sous-agents.
-    pay = Session(root, 41207, "5f0c1a2e-demo-0001", "/home/demo/dev/shop-api", "feature/payments", OPUS, 330_000,
+    pay = Session(root, dummy_pid(), "5f0c1a2e-demo-0001", "/home/demo/dev/shop-api", "feature/payments", OPUS, 330_000,
                   "Migrate the payment API", "busy", started, 61_000)
     pay.tr.prompt(ago(900), "Migrate the payment client from the v1 REST API to the v2 SDK, keep the retry policy")
     pay.tr.tool(ago(860), "Agent", description="Find HTTP client calls", subagent_type="Explore")
@@ -142,7 +165,7 @@ def build(root):
     up.tool(ago(10), "Edit", file_path="/home/demo/dev/shop-api/test/payment.test.ts")
 
     # 2. Revue de PR, au repos.
-    rev = Session(root, 41388, "8b9d7e10-demo-0002", "/home/demo/dev/blog-engine", "main", SONNET, 140_000,
+    rev = Session(root, dummy_pid(), "8b9d7e10-demo-0002", "/home/demo/dev/blog-engine", "main", SONNET, 140_000,
                   "Review PR #42", "idle", started, 6_400)
     rev.tr.prompt(ago(420), "Review PR #42 and check the cache invalidation fix")
     rev.tr.tool(ago(400), "Agent", description="Review the fix", subagent_type="code-reviewer")
@@ -154,7 +177,7 @@ def build(root):
     cr.text(ago(300), "The fix covers the stale entry, but not an empty cache.")
 
     # 3. CI instable, deux agents en parallèle.
-    ci = Session(root, 41502, "c3d4e5f6-demo-0003", "/home/demo/dev/rust-cli", "fix/ci-timeout", OPUS, 610_000,
+    ci = Session(root, dummy_pid(), "c3d4e5f6-demo-0003", "/home/demo/dev/rust-cli", "fix/ci-timeout", OPUS, 610_000,
                  "Fix the flaky CI job", "busy", started, 88_000)
     ci.tr.prompt(ago(600), "The integration job times out one run in five, find out why")
     ci.tr.tool(ago(500), "Bash", command="gh run list --workflow ci.yml --limit 20")
@@ -168,7 +191,7 @@ def build(root):
     bis.tool(ago(15), "Bash", command="cargo test net::tests::reconnect -- --nocapture")
 
     # 4. Notes de version, au repos.
-    docs = Session(root, 41660, "e7f8a9b0-demo-0004", "/home/demo/dev/docs-site", "release/2.4", HAIKU, 52_000,
+    docs = Session(root, dummy_pid(), "e7f8a9b0-demo-0004", "/home/demo/dev/docs-site", "release/2.4", HAIKU, 52_000,
                    "Write the 2.4 release notes", "idle", started, 3_100)
     docs.tr.prompt(ago(520), "Draft the 2.4 release notes from the merged PRs")
     docs.tr.tool(ago(500), "Bash", command="git log v2.3..HEAD --merges --oneline")
