@@ -17,22 +17,22 @@ use store::Store;
 use usage::Usage;
 
 const HELP: &str = "\
-ccmiru : tableau de bord terminal des sessions Claude Code et de leurs sous-agents
+ccmiru: terminal dashboard for Claude Code sessions and their subagents
 
 USAGE
     ccmiru [OPTIONS]
 
 OPTIONS
-    --claude-dir <CHEMIN>  dossier .claude à surveiller
-                           (défaut : CCMIRU_CLAUDE_DIR, CLAUDE_CONFIG_DIR,
-                           le .claude Windows sous WSL, sinon ~/.claude)
-    --no-oauth             ne pas interroger l'API d'usage OAuth
-    --tick <MS>            intervalle de rafraîchissement (défaut 1000)
-    --dump                 affiche un instantané texte et quitte
-    --frame <LxH>          imprime une image de l'interface (ex. 120x40) et quitte
-    --all                  affiche toutes les sessions ouvertes, pas seulement les actives
-    -h, --help             affiche cette aide
-    -V, --version          affiche la version
+    --claude-dir <PATH>    .claude folder to watch
+                           (default: CCMIRU_CLAUDE_DIR, CLAUDE_CONFIG_DIR,
+                           the Windows .claude under WSL, otherwise ~/.claude)
+    --no-oauth             do not query the OAuth usage API
+    --tick <MS>            refresh interval (default 1000)
+    --dump                 print a text snapshot and exit
+    --frame <WxH>          print a rendering of the interface (e.g. 120x40) and exit
+    --all                  show every open session, not only active ones
+    -h, --help             show this help
+    -V, --version          show the version
 ";
 
 struct Args {
@@ -59,7 +59,7 @@ fn parse_args() -> Result<Args> {
             "--claude-dir" => {
                 args.claude_dir = Some(
                     it.next()
-                        .ok_or_else(|| anyhow!("--claude-dir attend un chemin"))?
+                        .ok_or_else(|| anyhow!("--claude-dir expects a path"))?
                         .into(),
                 )
             }
@@ -69,13 +69,13 @@ fn parse_args() -> Result<Args> {
             "--frame" => {
                 args.frame = Some(
                     it.next()
-                        .ok_or_else(|| anyhow!("--frame attend LARGEURxHAUTEUR"))?,
+                        .ok_or_else(|| anyhow!("--frame expects WIDTHxHEIGHT"))?,
                 )
             }
             "--tick" => {
                 let ms: u64 = it
                     .next()
-                    .ok_or_else(|| anyhow!("--tick attend un nombre de ms"))?
+                    .ok_or_else(|| anyhow!("--tick expects a number of ms"))?
                     .parse()?;
                 args.tick = Duration::from_millis(ms.max(200));
             }
@@ -87,7 +87,7 @@ fn parse_args() -> Result<Args> {
                 println!("ccmiru {}", env!("CARGO_PKG_VERSION"));
                 std::process::exit(0);
             }
-            other => bail!("option inconnue : {other} (voir --help)"),
+            other => bail!("unknown option: {other} (see --help)"),
         }
     }
     Ok(args)
@@ -197,7 +197,7 @@ fn prime(app: &mut App) {
 fn frame(app: &mut App, size: &str) -> Result<()> {
     let (w, h) = size
         .split_once('x')
-        .ok_or_else(|| anyhow!("--frame attend LARGEURxHAUTEUR, par ex. 120x40"))?;
+        .ok_or_else(|| anyhow!("--frame expects WIDTHxHEIGHT, e.g. 120x40"))?;
     let (w, h): (u16, u16) = (w.parse()?, h.parse()?);
     prime(app);
     let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(w, h))?;
@@ -213,9 +213,9 @@ fn frame(app: &mut App, size: &str) -> Result<()> {
 /// Instantané texte, utile pour vérifier la détection sans terminal interactif.
 fn dump(app: &mut App) {
     prime(app);
-    println!("Dossier : {}", app.store.claude_dir.display());
+    println!("Folder  : {}", app.store.claude_dir.display());
     if let Some(e) = &app.store.error {
-        println!("Erreur  : {e}");
+        println!("Error   : {e}");
     }
 
     let win = |w: Option<&usage::Window>| match w {
@@ -230,12 +230,12 @@ fn dump(app: &mut App) {
     };
     match app.usage.best() {
         Some(s) => println!(
-            "Usage   : 5 h {} · 7 j {} [{}]",
+            "Usage   : 5 h {} · 7 d {} [{}]",
             win(s.five_hour.as_ref()),
             win(s.seven_day.as_ref()),
             s.source
         ),
-        None => println!("Usage   : aucune donnée"),
+        None => println!("Usage   : no data"),
     }
     if let Some(e) = &app.usage.oauth_error {
         println!("OAuth   : {e}");
@@ -245,16 +245,16 @@ fn dump(app: &mut App) {
     for s in app.sorted_sessions() {
         let status = s.info.status.clone().unwrap_or_else(|| "?".into());
         let alive = match s.alive {
-            Some(true) => "vivant",
-            Some(false) => "absent",
-            None => "non vérifié",
+            Some(true) => "alive",
+            Some(false) => "gone",
+            None => "unchecked",
         };
         println!("◆ {}  [{status}] PID {} {alive}", s.title(), s.info.pid);
         println!("    {}", s.info.cwd);
         match &s.transcript {
             Some(t) => {
                 println!(
-                    "    {} · contexte {} · sortie {} · branche {}",
+                    "    {} · context {} · output {} · branch {}",
                     t.model.as_deref().unwrap_or("—"),
                     fmt::tokens(t.ctx_tokens),
                     fmt::tokens(t.out_tokens),
@@ -281,16 +281,16 @@ fn dump(app: &mut App) {
                     );
                 }
             }
-            None => println!("    transcription introuvable"),
+            None => println!("    transcript not found"),
         }
         for a in app.visible_agents(s) {
             let status = match a.status() {
-                store::AgentStatus::Running => "en cours",
-                store::AgentStatus::Idle => "au repos",
-                store::AgentStatus::Done => "terminé",
+                store::AgentStatus::Running => "working",
+                store::AgentStatus::Idle => "idle",
+                store::AgentStatus::Done => "done",
             };
             println!(
-                "    └ {} ({}) {status} · il y a {} · sortie {}",
+                "    └ {} ({}) {status} · {} ago · output {}",
                 a.label(),
                 a.kind(),
                 fmt::short_duration(a.age()),

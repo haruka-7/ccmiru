@@ -6,15 +6,13 @@ The name comes from *miru* (見る), "to look" in Japanese.
 
 ![ccmiru showing four sessions as cards](assets/screenshot.png)
 
-The interface is currently in French.
-
 Everything is read locally, read-only, and refreshed every second. There is no hook or server to install, and no process is ever stopped or signalled.
 
 ## What it shows
 
 - **5-hour and 7-day usage** (Pro / Max plans): coloured gauges and reset time.
 - **One card per active session**, laid out in a grid that adapts to the terminal width. A session is active if it is working, if one of its subagents is running, or if it changed in the last 10 minutes. The `t` key shows every open session. Each card contains:
-  - the status (`en cours` = working, `au repos` = idle, `arrêtée` = stopped), the project, the git branch and the model;
+  - the status (`working`, `idle`, `stopped`), the project, the git branch and the model;
   - context usage, output tokens and last activity;
   - its subagents (● running, ◌ idle for more than 2 min, ○ finished), up to 4;
   - its last 4 lines of activity.

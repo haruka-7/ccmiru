@@ -220,7 +220,7 @@ impl Store {
         let entries = match fs::read_dir(&dir) {
             Ok(e) => e,
             Err(e) => {
-                self.error = Some(format!("{} : {e}", dir.display()));
+                self.error = Some(format!("{}: {e}", dir.display()));
                 return;
             }
         };

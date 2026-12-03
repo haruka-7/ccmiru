@@ -232,7 +232,7 @@ impl Transcript {
                         "text" => self.push_prompt(ts, item["text"].as_str().unwrap_or("")),
                         "tool_result" if item["is_error"].as_bool() == Some(true) => {
                             let text = tool_result_text(&item["content"]);
-                            self.push(ts, FeedKind::Error, "erreur", one_line(&text, 300));
+                            self.push(ts, FeedKind::Error, "error", one_line(&text, 300));
                         }
                         _ => {}
                     }
@@ -301,7 +301,7 @@ pub fn tool_summary(name: &str, input: &Value) -> String {
         "WebSearch" => s("query"),
         "WebFetch" => s("url"),
         "Skill" => s("skill"),
-        "SubagentHandback" => "rapport rendu".to_string(),
+        "SubagentHandback" => "report returned".to_string(),
         _ => input
             .as_object()
             .and_then(|o| o.values().find_map(|x| x.as_str().map(str::to_string)))
@@ -334,7 +334,7 @@ mod tests {
             "content":[{"type":"tool_use","name":"Bash","input":{"command":"git status"}}]}});
         writeln!(f, "{a1}").unwrap();
         writeln!(f, "{a2}").unwrap();
-        write!(f, "{{\"type\":\"user\",\"message\":{{\"content\":\"bonj").unwrap();
+        write!(f, "{{\"type\":\"user\",\"message\":{{\"content\":\"hel").unwrap();
         f.flush().unwrap();
 
         let mut t = Transcript::new(p.clone());
@@ -343,18 +343,18 @@ mod tests {
         assert_eq!(t.ctx_tokens, 1010);
         assert_eq!(
             t.out_tokens, 50,
-            "le usage répété du même message n'est compté qu'une fois"
+            "usage repeated for the same message is counted only once"
         );
         assert_eq!(t.git_branch.as_deref(), Some("main"));
         assert_eq!(t.feed.len(), 1);
         assert_eq!(t.feed[0].label, "Bash");
         assert_eq!(t.feed[0].text, "git status");
 
-        writeln!(f, "our\"}}}}").unwrap();
+        writeln!(f, "lo\"}}}}").unwrap();
         f.flush().unwrap();
         t.poll();
         assert_eq!(t.feed.back().unwrap().kind, FeedKind::Prompt);
-        assert_eq!(t.feed.back().unwrap().text, "bonjour");
+        assert_eq!(t.feed.back().unwrap().text, "hello");
         let _ = fs::remove_file(&p);
     }
 
@@ -364,7 +364,7 @@ mod tests {
         t.ingest(
             &json!({"type":"user","message":{"content":"<system-reminder>x</system-reminder>"}}),
         );
-        t.ingest(&json!({"type":"user","isMeta":true,"message":{"content":"caché"}}));
+        t.ingest(&json!({"type":"user","isMeta":true,"message":{"content":"hidden"}}));
         t.ingest(&json!({"type":"user","message":{"content":[
             {"type":"tool_result","is_error":true,"content":"Exit code 1\nboom"}]}}));
         assert_eq!(t.feed.len(), 1);

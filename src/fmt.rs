@@ -14,7 +14,7 @@ pub fn tokens(n: u64) -> String {
     }
 }
 
-/// Durée courte : "4 s", "12 min", "3 h", "2 j".
+/// Durée courte : "4 s", "12 min", "3 h", "2 d".
 pub fn short_duration(d: Duration) -> String {
     let s = d.as_secs();
     match s {
@@ -28,7 +28,7 @@ pub fn short_duration(d: Duration) -> String {
                 format!("{} h {:02}", s / 3_600, m)
             }
         }
-        _ => format!("{} j", s / 86_400),
+        _ => format!("{} d", s / 86_400),
     }
 }
 
@@ -37,20 +37,20 @@ pub fn since(t: SystemTime) -> Duration {
     SystemTime::now().duration_since(t).unwrap_or_default()
 }
 
-/// "16:30" si c'est aujourd'hui, sinon "lun. 09:00".
+/// "16:30" if today, otherwise "Mon 09:00".
 pub fn clock(t: DateTime<Utc>) -> String {
     let local = t.with_timezone(&Local);
     if local.date_naive() == Local::now().date_naive() {
         local.format("%H:%M").to_string()
     } else {
         let day = match local.format("%u").to_string().as_str() {
-            "1" => "lun.",
-            "2" => "mar.",
-            "3" => "mer.",
-            "4" => "jeu.",
-            "5" => "ven.",
-            "6" => "sam.",
-            _ => "dim.",
+            "1" => "Mon",
+            "2" => "Tue",
+            "3" => "Wed",
+            "4" => "Thu",
+            "5" => "Fri",
+            "6" => "Sat",
+            _ => "Sun",
         };
         format!("{day} {}", local.format("%H:%M"))
     }

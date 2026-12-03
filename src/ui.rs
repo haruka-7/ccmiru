@@ -77,11 +77,11 @@ fn draw_header(f: &mut Frame, app: &App, area: Rect) {
             " ccmiru ",
             Style::new().fg(Color::Black).bg(Color::Cyan).bold(),
         ),
-        Span::raw(format!("  {open} session(s) ouverte(s) · ")),
-        Span::styled(format!("{busy} en cours"), Style::new().fg(Color::Green)),
+        Span::raw(format!("  {open} open session(s) · ")),
+        Span::styled(format!("{busy} working"), Style::new().fg(Color::Green)),
         Span::raw(" · "),
         Span::styled(
-            format!("{agents} agent(s) actif(s)"),
+            format!("{agents} active agent(s)"),
             Style::new().fg(Color::Green),
         ),
     ];
@@ -105,11 +105,11 @@ fn draw_usage(f: &mut Frame, app: &App, area: Rect) {
     .areas(area);
     let snap = app.usage.best();
     f.render_widget(
-        usage_gauge(" 5 heures ", snap.and_then(|s| s.five_hour.as_ref())),
+        usage_gauge(" 5 hours ", snap.and_then(|s| s.five_hour.as_ref())),
         g5,
     );
     f.render_widget(
-        usage_gauge(" 7 jours ", snap.and_then(|s| s.seven_day.as_ref())),
+        usage_gauge(" 7 days ", snap.and_then(|s| s.seven_day.as_ref())),
         g7,
     );
 
@@ -120,15 +120,15 @@ fn draw_usage(f: &mut Frame, app: &App, area: Rect) {
             lines.push(Line::from(vec![
                 Span::raw("source "),
                 Span::styled(s.source, Style::new().fg(Color::Cyan)),
-                Span::raw(format!(" · il y a {}", short_duration(age))).dark_gray(),
+                Span::raw(format!(" · {} ago", short_duration(age))).dark_gray(),
             ]));
         }
-        None => lines.push(Line::from("aucune donnée d'usage").dark_gray()),
+        None => lines.push(Line::from("no usage data").dark_gray()),
     }
     if let Some(e) = &app.usage.oauth_error {
-        lines.push(Line::from(format!("oauth : {e}")).fg(ORANGE));
+        lines.push(Line::from(format!("oauth: {e}")).fg(ORANGE));
     } else if !app.usage.oauth_enabled {
-        lines.push(Line::from("oauth désactivé").dark_gray());
+        lines.push(Line::from("oauth disabled").dark_gray());
     }
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
@@ -148,7 +148,7 @@ fn usage_gauge<'a>(title: &'a str, w: Option<&Window>) -> Gauge<'a> {
         Some(w) if w.is_reset() => gauge
             .ratio(0.0)
             .label(format!(
-                "réinitialisé à {}",
+                "reset at {}",
                 w.resets_at.map(clock).unwrap_or_default()
             ))
             .gauge_style(Style::new().fg(Color::Green)),
@@ -157,7 +157,7 @@ fn usage_gauge<'a>(title: &'a str, w: Option<&Window>) -> Gauge<'a> {
             if let Some(r) = w.resets_at {
                 let left = (r - Utc::now()).to_std().unwrap_or_default();
                 label.push_str(&format!(
-                    " · reset {} (dans {})",
+                    " · resets {} (in {})",
                     clock(r),
                     short_duration(left)
                 ));
@@ -178,11 +178,11 @@ fn usage_gauge<'a>(title: &'a str, w: Option<&Window>) -> Gauge<'a> {
 
 fn session_status(s: &SessionState) -> (String, Color) {
     if s.alive == Some(false) {
-        return ("arrêtée".into(), Color::DarkGray);
+        return ("stopped".into(), Color::DarkGray);
     }
     match s.info.status.as_deref() {
-        Some("busy") => ("en cours".into(), Color::Green),
-        Some("idle") => ("au repos".into(), Color::Gray),
+        Some("busy") => ("working".into(), Color::Green),
+        Some("idle") => ("idle".into(), Color::Gray),
         Some(other) => (other.to_string(), Color::Yellow),
         None => ("?".into(), Color::DarkGray),
     }
@@ -190,9 +190,9 @@ fn session_status(s: &SessionState) -> (String, Color) {
 
 fn agent_status(a: &AgentState) -> (&'static str, &'static str, Color) {
     match a.status() {
-        AgentStatus::Running => ("●", "en cours", Color::Green),
-        AgentStatus::Idle => ("◌", "au repos", Color::Yellow),
-        AgentStatus::Done => ("○", "terminé", Color::DarkGray),
+        AgentStatus::Running => ("●", "working", Color::Green),
+        AgentStatus::Idle => ("◌", "idle", Color::Yellow),
+        AgentStatus::Done => ("○", "done", Color::DarkGray),
     }
 }
 
@@ -285,22 +285,18 @@ fn draw_grid(f: &mut Frame, app: &mut App, area: Rect) {
             .count();
         let mut lines = vec![
             Line::from(""),
-            Line::from("  Aucune session active.").dark_gray(),
+            Line::from("  No active session.").dark_gray(),
         ];
         if open > 0 && !app.show_all_sessions {
             lines.push(
                 Line::from(format!(
-                    "  {open} session(s) ouverte(s) au repos : touche t pour les afficher."
+                    "  {open} open session(s) idle: press t to show them."
                 ))
                 .dark_gray(),
             );
         }
         lines.push(
-            Line::from(format!(
-                "  Dossier surveillé : {}",
-                app.store.claude_dir.display()
-            ))
-            .dark_gray(),
+            Line::from(format!("  Watching: {}", app.store.claude_dir.display())).dark_gray(),
         );
         f.render_widget(Paragraph::new(lines), area);
         return;
@@ -360,7 +356,7 @@ fn draw_grid(f: &mut Frame, app: &mut App, area: Rect) {
         }
     }
     if app.grid_scroll > 0 || last_drawn + 1 < heights.len() {
-        let hint = format!(" rangée {}/{} ", sel_row + 1, heights.len());
+        let hint = format!(" row {}/{} ", sel_row + 1, heights.len());
         f.render_widget(
             Line::from(hint).right_aligned().dark_gray(),
             Rect::new(area.x, area.bottom() - 1, area.width, 1),
@@ -395,13 +391,13 @@ fn card(
     match t {
         Some(t) => {
             let mut l2 = ctx_spans(t, 12);
-            l2.push(dim(format!(" · sortie {}", tokens(t.out_tokens))));
+            l2.push(dim(format!(" · output {}", tokens(t.out_tokens))));
             if let Some(a) = s.last_activity() {
-                l2.push(dim(format!(" · il y a {}", short_duration(since(a)))));
+                l2.push(dim(format!(" · {} ago", short_duration(since(a)))));
             }
             lines.push(Line::from(l2));
         }
-        None => lines.push(Line::from("transcription introuvable").fg(ORANGE)),
+        None => lines.push(Line::from("transcript not found").fg(ORANGE)),
     }
 
     // Sous-agents
@@ -423,7 +419,7 @@ fn card(
         }
         if agents.len() > CARD_AGENT_LINES {
             lines.push(Line::from(dim(format!(
-                "  + {} autre(s) agent(s)",
+                "  + {} more agent(s)",
                 agents.len() - CARD_AGENT_LINES
             ))));
         }
@@ -466,7 +462,7 @@ fn draw_list(f: &mut Frame, app: &App, rows: &[Row], selected: Option<usize>, ar
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
         .title(if app.show_done {
-            " Agents · tous "
+            " Agents · all "
         } else {
             " Agents "
         });
@@ -486,7 +482,7 @@ fn draw_list(f: &mut Frame, app: &App, rows: &[Row], selected: Option<usize>, ar
                             Color::DarkGray
                         }),
                     ),
-                    Span::styled("session principale", Style::new().bold()),
+                    Span::styled("main session", Style::new().bold()),
                     Span::raw("  "),
                     Span::styled(status, Style::new().fg(color)),
                 ])))
@@ -529,21 +525,21 @@ fn kv(label: &str, value: Vec<Span<'static>>) -> Line<'static> {
 
 fn transcript_lines(t: &Transcript, lines: &mut Vec<Line<'static>>) {
     lines.push(kv(
-        "Modèle",
+        "Model",
         vec![Span::raw(t.model.clone().unwrap_or_else(|| "—".into()))],
     ));
-    lines.push(kv("Contexte", ctx_spans(t, 20)));
+    lines.push(kv("Context", ctx_spans(t, 20)));
     let mut out = vec![Span::raw(format!("{} tokens", tokens(t.out_tokens)))];
     if let Some(m) = t.mtime {
         out.push(dim(format!(
-            " · dernière écriture il y a {}",
+            " · last written {} ago",
             short_duration(since(m))
         )));
     }
-    lines.push(kv("Sortie", out));
+    lines.push(kv("Output", out));
     if let Some(e) = &t.error {
         lines.push(kv(
-            "Erreur",
+            "Error",
             vec![Span::styled(e.clone(), Style::new().fg(Color::Red))],
         ));
     }
@@ -552,7 +548,7 @@ fn transcript_lines(t: &Transcript, lines: &mut Vec<Line<'static>>) {
 fn draw_detail(f: &mut Frame, app: &App, area: Rect) {
     let mut lines: Vec<Line> = Vec::new();
     let mut transcript: Option<&Transcript> = None;
-    let mut title = " Détail ";
+    let mut title = " Detail ";
 
     match &app.selected {
         Some(Row::Session(sid)) => {
@@ -563,14 +559,14 @@ fn draw_detail(f: &mut Frame, app: &App, area: Rect) {
                     s.title(),
                     Style::new().bold().fg(Color::Cyan),
                 )));
-                lines.push(kv("Dossier", vec![Span::raw(s.info.cwd.clone())]));
+                lines.push(kv("Folder", vec![Span::raw(s.info.cwd.clone())]));
                 if let Some(b) = s.transcript.as_ref().and_then(|t| t.git_branch.clone()) {
-                    lines.push(kv("Branche", vec![Span::raw(b)]));
+                    lines.push(kv("Branch", vec![Span::raw(b)]));
                 }
                 let alive = match s.alive {
-                    Some(true) => "vivant",
-                    Some(false) => "absent",
-                    None => "non vérifié",
+                    Some(true) => "alive",
+                    Some(false) => "gone",
+                    None => "unchecked",
                 };
                 let mut st = vec![
                     Span::styled(status, Style::new().fg(color)),
@@ -582,12 +578,12 @@ fn draw_detail(f: &mut Frame, app: &App, area: Rect) {
                         s.info.version.clone().unwrap_or_default()
                     )));
                 }
-                lines.push(kv("Statut", st));
+                lines.push(kv("Status", st));
                 match &s.transcript {
                     Some(t) => transcript_lines(t, &mut lines),
                     None => lines.push(kv(
-                        "Journal",
-                        vec![Span::raw("transcription introuvable").fg(ORANGE)],
+                        "Log",
+                        vec![Span::raw("transcript not found").fg(ORANGE)],
                     )),
                 }
                 let total = s.agents.len();
@@ -595,7 +591,7 @@ fn draw_detail(f: &mut Frame, app: &App, area: Rect) {
                     lines.push(kv(
                         "Agents",
                         vec![Span::raw(format!(
-                            "{} en cours / {total}",
+                            "{} running / {total}",
                             s.running_agents()
                         ))],
                     ));
@@ -610,7 +606,7 @@ fn draw_detail(f: &mut Frame, app: &App, area: Rect) {
                 .get(sid)
                 .and_then(|s| s.agents.get(aid).map(|a| (s, a)))
             {
-                title = " Sous-agent ";
+                title = " Subagent ";
                 let (_, status, color) = agent_status(a);
                 lines.push(Line::from(Span::styled(
                     a.label(),
@@ -621,13 +617,13 @@ fn draw_detail(f: &mut Frame, app: &App, area: Rect) {
                 if let Some(shape) = &a.meta.request_shape {
                     st.push(dim(format!(" · {shape}")));
                 }
-                lines.push(kv("Statut", st));
+                lines.push(kv("Status", st));
                 lines.push(kv("Session", vec![Span::raw(s.title())]));
                 transcript_lines(&a.transcript, &mut lines);
                 transcript = Some(&a.transcript);
             }
         }
-        None => lines.push(Line::from("Rien de sélectionné.").dark_gray()),
+        None => lines.push(Line::from("Nothing selected.").dark_gray()),
     }
 
     let info_height = (lines.len() as u16 + 2).min(area.height.saturating_sub(3));
@@ -650,9 +646,9 @@ fn draw_feed(f: &mut Frame, app: &App, t: Option<&Transcript>, area: Rect) {
         .map(|t| t.feed.range(start..end).map(feed_line).collect())
         .unwrap_or_default();
     let title = if offset > 0 {
-        format!(" Activité · ↑ {offset} ligne(s) ")
+        format!(" Activity · ↑ {offset} line(s) ")
     } else {
-        " Activité ".to_string()
+        " Activity ".to_string()
     };
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
@@ -666,42 +662,42 @@ fn draw_footer(f: &mut Frame, app: &App, area: Rect) {
     let key = |k: &'static str| Span::styled(k, Style::new().fg(Color::Black).bg(Color::Gray));
     let txt = |t: &'static str| dim(t);
     let done = if app.show_done {
-        " masquer agents terminés  "
+        " hide finished agents  "
     } else {
-        " agents terminés  "
+        " finished agents  "
     };
     let spans = match app.view {
         View::Grid => vec![
             key(" ←↑↓→ "),
-            txt(" choisir  "),
-            key(" Entrée "),
-            txt(" détail  "),
+            txt(" select  "),
+            key(" Enter "),
+            txt(" detail  "),
             key(" t "),
             txt(if app.show_all_sessions {
-                " sessions actives  "
+                " active sessions  "
             } else {
-                " toutes les sessions  "
+                " all sessions  "
             }),
             key(" a "),
             txt(done),
             key(" ? "),
-            txt(" aide  "),
+            txt(" help  "),
             key(" q "),
-            txt(" quitter"),
+            txt(" quit"),
         ],
         View::Focus => vec![
             key(" ↑↓ "),
             txt(" agent  "),
             key(" PgUp/PgDn "),
-            txt(" activité  "),
-            key(" Échap "),
-            txt(" retour  "),
+            txt(" activity  "),
+            key(" Esc "),
+            txt(" back  "),
             key(" a "),
             txt(done),
             key(" ? "),
-            txt(" aide  "),
+            txt(" help  "),
             key(" q "),
-            txt(" quitter"),
+            txt(" quit"),
         ],
     };
     f.render_widget(Line::from(spans), area);
@@ -713,40 +709,40 @@ fn draw_help(f: &mut Frame) {
     let h = 22.min(area.height);
     let rect = Rect::new((area.width - w) / 2, (area.height - h) / 2, w, h);
     let lines = vec![
-        Line::from(" Grille").bold(),
-        Line::from("  ← → ↑ ↓ / h l k j   choisir une session"),
-        Line::from("  Entrée              ouvrir le détail de la session"),
-        Line::from("  t                   sessions actives / toutes les ouvertes"),
+        Line::from(" Grid").bold(),
+        Line::from("  ← → ↑ ↓ / h l k j   select a session"),
+        Line::from("  Enter               open the session detail"),
+        Line::from("  t                   active sessions / all open sessions"),
         Line::from(""),
-        Line::from(" Détail d'une session").bold(),
-        Line::from("  ↑ ↓ / k j           session principale ou sous-agent"),
-        Line::from("  PgUp / PgDn / End   remonter, redescendre, suivre l'activité"),
-        Line::from("  Échap / Retour      revenir à la grille"),
+        Line::from(" Session detail").bold(),
+        Line::from("  ↑ ↓ / k j           main session or subagent"),
+        Line::from("  PgUp / PgDn / End   scroll up, scroll down, follow activity"),
+        Line::from("  Esc / Backspace     back to the grid"),
         Line::from(""),
-        Line::from(" Partout").bold(),
-        Line::from("  a                   afficher tous les agents terminés"),
-        Line::from("  r                   rafraîchir maintenant"),
-        Line::from("  ?                   fermer cette aide"),
-        Line::from("  q / Ctrl+C          quitter"),
+        Line::from(" Anywhere").bold(),
+        Line::from("  a                   show all finished agents"),
+        Line::from("  r                   refresh now"),
+        Line::from("  ?                   close this help"),
+        Line::from("  q / Ctrl+C          quit"),
         Line::from(""),
-        Line::from(" Statuts").bold(),
+        Line::from(" Statuses").bold(),
         Line::from(vec![
             Span::raw("  "),
             Span::raw("●").green(),
-            Span::raw(" en cours  "),
+            Span::raw(" working  "),
             Span::raw("◌").yellow(),
-            Span::raw(" au repos (> 2 min)  "),
+            Span::raw(" idle (> 2 min)  "),
             Span::raw("○").dark_gray(),
-            Span::raw(" terminé"),
+            Span::raw(" done"),
         ]),
-        Line::from("  Active = en cours, agent actif ou activité < 10 min").dark_gray(),
+        Line::from("  Active = working, active agent, or activity < 10 min").dark_gray(),
     ];
     f.render_widget(Clear, rect);
     f.render_widget(
         Paragraph::new(lines).block(
             Block::bordered()
                 .border_type(BorderType::Rounded)
-                .title(" Aide "),
+                .title(" Help "),
         ),
         rect,
     );

@@ -40,7 +40,7 @@ fn check(p: PathBuf) -> Result<PathBuf> {
         Ok(p)
     } else {
         bail!(
-            "{} ne ressemble pas à un dossier .claude (ni projects/ ni sessions/)",
+            "{} does not look like a .claude folder (no projects/ or sessions/)",
             p.display()
         )
     }

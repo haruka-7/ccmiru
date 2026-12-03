@@ -106,7 +106,7 @@ impl Usage {
         match rx.recv_timeout(timeout) {
             Ok(Ok(s)) => self.oauth = Some(s),
             Ok(Err(e)) => self.oauth_error = Some(e),
-            Err(_) => self.oauth_error = Some("pas de réponse OAuth dans le délai".into()),
+            Err(_) => self.oauth_error = Some("no OAuth response within the timeout".into()),
         }
     }
 
@@ -188,18 +188,17 @@ fn oauth_loop(creds: PathBuf, tx: Sender<Result<Snapshot, String>>) {
 }
 
 fn fetch_oauth(creds: &Path) -> Result<Snapshot, String> {
-    let text = fs::read_to_string(creds).map_err(|e| format!("identifiants illisibles ({e})"))?;
+    let text = fs::read_to_string(creds).map_err(|e| format!("credentials unreadable ({e})"))?;
     let v: Value =
-        serde_json::from_str(&text).map_err(|_| "identifiants : JSON invalide".to_string())?;
+        serde_json::from_str(&text).map_err(|_| "credentials: invalid JSON".to_string())?;
     let oauth = &v["claudeAiOauth"];
     let token = oauth["accessToken"]
         .as_str()
-        .ok_or("pas de jeton OAuth (connexion par clé API ?)")?;
+        .ok_or("no OAuth token (API key login?)")?;
     if let Some(exp) = oauth["expiresAt"].as_i64() {
         if exp <= Utc::now().timestamp_millis() {
             return Err(
-                "jeton OAuth expiré : il sera renouvelé à la prochaine requête d'une session"
-                    .into(),
+                "OAuth token expired: it will be renewed by the next request from a session".into(),
             );
         }
     }
@@ -222,26 +221,24 @@ fn fetch_oauth(creds: &Path) -> Result<Snapshot, String> {
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let mut child = cmd.spawn().map_err(|e| format!("curl introuvable ({e})"))?;
+    let mut child = cmd.spawn().map_err(|e| format!("curl not found ({e})"))?;
     if let Some(mut stdin) = child.stdin.take() {
         let headers = format!("Authorization: Bearer {token}\nanthropic-beta: oauth-2025-04-20\n");
         stdin
             .write_all(headers.as_bytes())
-            .map_err(|e| format!("curl : {e}"))?;
+            .map_err(|e| format!("curl: {e}"))?;
     }
-    let out = child
-        .wait_with_output()
-        .map_err(|e| format!("curl : {e}"))?;
+    let out = child.wait_with_output().map_err(|e| format!("curl: {e}"))?;
     let stdout = String::from_utf8_lossy(&out.stdout);
     let (body, code) = stdout.rsplit_once('\n').unwrap_or(("", stdout.as_ref()));
     match code.trim() {
-        "200" => parse_oauth(body).ok_or_else(|| "réponse OAuth illisible".to_string()),
+        "200" => parse_oauth(body).ok_or_else(|| "unreadable OAuth response".to_string()),
         "000" | "" => Err(format!(
-            "réseau : {}",
+            "network: {}",
             crate::fmt::one_line(&String::from_utf8_lossy(&out.stderr), 80)
         )),
-        "401" | "403" => Err(format!("HTTP {} : jeton refusé", code.trim())),
-        "429" => Err("HTTP 429 : trop de requêtes, nouvel essai dans 5 min".into()),
+        "401" | "403" => Err(format!("HTTP {}: token rejected", code.trim())),
+        "429" => Err("HTTP 429: too many requests, retrying in 5 min".into()),
         c => Err(format!("HTTP {c}")),
     }
 }
