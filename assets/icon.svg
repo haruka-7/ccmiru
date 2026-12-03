@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>ccmiru</title>
+  <!-- fond : fenêtre de terminal, palette Catppuccin Mocha -->
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="#1e1e2e"/>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="none" stroke="#45475a" stroke-width="4"/>
+  <!-- œil (miru, « regarder ») -->
+  <path d="M36 128 C70 66 186 66 220 128 C186 190 70 190 36 128 Z" fill="#181825" stroke="#89b4fa" stroke-width="10" stroke-linejoin="round"/>
+  <!-- iris : jauge d'usage -->
+  <circle cx="128" cy="128" r="31" fill="none" stroke="#313244" stroke-width="11"/>
+  <circle cx="128" cy="128" r="31" fill="none" stroke="#a6e3a1" stroke-width="11" stroke-linecap="round"
+          stroke-dasharray="132 195" transform="rotate(-90 128 128)"/>
+  <!-- pupille : curseur de terminal -->
+  <rect x="120" y="114" width="16" height="28" rx="2" fill="#cdd6f4"/>
+</svg>

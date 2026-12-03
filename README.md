@@ -1,4 +1,4 @@
-# ccmiru
+# <img src="assets/icon.svg" width="48" align="center" alt=""> ccmiru
 
 Terminal dashboard (TUI, written in Rust with [ratatui](https://ratatui.rs)) to watch Claude Code sessions, their subagents and the 5-hour / 7-day usage limits in real time.
 
