@@ -26,11 +26,19 @@ Finished subagents stay visible for 15 minutes; the `a` key shows all of them.
 
 ## Installation
 
-Rust 1.82 or newer.
+Prebuilt Linux and Windows x86_64 binaries are attached to each [release](https://codeberg.org/haruka/ccmiru/releases), with a `SHA256SUMS` file.
+
+With Rust 1.82 or newer, from [crates.io](https://crates.io/crates/ccmiru):
+
+```bash
+cargo install ccmiru
+ccmiru
+```
+
+Or from a clone of this repository:
 
 ```bash
 cargo install --path .
-ccmiru
 ```
 
 ### Under WSL, to watch Windows sessions

@@ -1,0 +1,20 @@
+on:
+  push:
+    branches:
+      - '**'
+jobs:
+  lint_and_unit_tests:
+    # Codeberg hosted amd64 runner
+    runs-on: codeberg-medium
+    container:
+      image: rust
+    steps:
+      # JS actions need node, which the official rust image lacks
+      - run: apt-get update && apt-get install -y --no-install-recommends nodejs
+      # the official rust image uses the minimal rustup profile
+      - run: rustup component add rustfmt clippy
+      - uses: actions/checkout@v4
+      - run: cargo fmt -- --check
+      - run: cargo clippy --locked -- -D warnings
+      - run: cargo check --locked
+      - run: cargo test

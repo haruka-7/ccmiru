@@ -2,8 +2,14 @@
 name = "ccmiru"
 version = "0.1.0"
 edition = "2021"
-description = "Tableau de bord terminal des sessions Claude Code, de leurs sous-agents et des limites d'usage 5h / 7j"
+rust-version = "1.82"
+description = "Terminal dashboard to watch Claude Code sessions, their subagents and 5-hour / weekly usage limits"
 license = "GPL-3.0-or-later"
+repository = "https://codeberg.org/haruka/ccmiru"
+readme = "README.md"
+keywords = ["claude-code", "tui", "ratatui", "monitoring", "dashboard"]
+categories = ["command-line-utilities"]
+exclude = ["/assets", "/demo"]
 
 [dependencies]
 anyhow = "1"

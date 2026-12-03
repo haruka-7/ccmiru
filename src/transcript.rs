@@ -132,11 +132,22 @@ impl Transcript {
         Ok(())
     }
 
-    fn push(&mut self, ts: Option<DateTime<Utc>>, kind: FeedKind, label: impl Into<String>, text: impl Into<String>) {
+    fn push(
+        &mut self,
+        ts: Option<DateTime<Utc>>,
+        kind: FeedKind,
+        label: impl Into<String>,
+        text: impl Into<String>,
+    ) {
         if self.feed.len() >= FEED_CAP {
             self.feed.pop_front();
         }
-        self.feed.push_back(FeedLine { ts, kind, label: label.into(), text: text.into() });
+        self.feed.push_back(FeedLine {
+            ts,
+            kind,
+            label: label.into(),
+            text: text.into(),
+        });
     }
 
     pub fn ingest(&mut self, v: &Value) {
@@ -178,15 +189,21 @@ impl Transcript {
         let usage = &msg["usage"];
         if usage.is_object() {
             let n = |k: &str| usage[k].as_u64().unwrap_or(0);
-            self.ctx_tokens = n("input_tokens") + n("cache_read_input_tokens") + n("cache_creation_input_tokens");
+            self.ctx_tokens =
+                n("input_tokens") + n("cache_read_input_tokens") + n("cache_creation_input_tokens");
             // Un même message est découpé en plusieurs lignes qui répètent son `usage`.
-            let id = msg["id"].as_str().or(v["requestId"].as_str()).map(str::to_string);
+            let id = msg["id"]
+                .as_str()
+                .or(v["requestId"].as_str())
+                .map(str::to_string);
             if id.is_none() || id != self.last_message_id {
                 self.out_tokens += n("output_tokens");
                 self.last_message_id = id;
             }
         }
-        let Some(items) = msg["content"].as_array() else { return };
+        let Some(items) = msg["content"].as_array() else {
+            return;
+        };
         for item in items {
             match item["type"].as_str().unwrap_or("") {
                 "text" => {
@@ -240,14 +257,20 @@ impl Transcript {
 fn tool_result_text(content: &Value) -> String {
     match content {
         Value::String(s) => s.clone(),
-        Value::Array(items) => items.iter().filter_map(|i| i["text"].as_str()).collect::<Vec<_>>().join(" "),
+        Value::Array(items) => items
+            .iter()
+            .filter_map(|i| i["text"].as_str())
+            .collect::<Vec<_>>()
+            .join(" "),
         _ => String::new(),
     }
 }
 
 /// `mcp__sentry__search_issues` -> `sentry:search_issues` ; serveurs à identifiant long raccourcis.
 pub fn tool_label(name: &str) -> String {
-    let Some(rest) = name.strip_prefix("mcp__") else { return name.to_string() };
+    let Some(rest) = name.strip_prefix("mcp__") else {
+        return name.to_string();
+    };
     let mut parts = rest.splitn(2, "__");
     let server = parts.next().unwrap_or("");
     let tool = parts.next().unwrap_or("");
@@ -260,14 +283,22 @@ pub fn tool_summary(name: &str, input: &Value) -> String {
     let text = match name {
         "Bash" | "PowerShell" => {
             let cmd = s("command");
-            if cmd.is_empty() { s("description") } else { cmd }
+            if cmd.is_empty() {
+                s("description")
+            } else {
+                cmd
+            }
         }
         "Read" | "Write" | "Edit" | "NotebookEdit" => short_path(&s("file_path")),
         "Grep" => format!("{}  {}", s("pattern"), short_path(&s("path"))),
         "Glob" => s("pattern"),
         "Agent" | "Task" => {
             let t = s("subagent_type");
-            if t.is_empty() { s("description") } else { format!("{} ({t})", s("description")) }
+            if t.is_empty() {
+                s("description")
+            } else {
+                format!("{} ({t})", s("description"))
+            }
         }
         "WebSearch" => s("query"),
         "WebFetch" => s("url"),
@@ -288,7 +319,8 @@ mod tests {
     use std::io::Write;
 
     fn tmp_file(name: &str) -> PathBuf {
-        let p = std::env::temp_dir().join(format!("ccmiru-test-{}-{name}.jsonl", std::process::id()));
+        let p =
+            std::env::temp_dir().join(format!("ccmiru-test-{}-{name}.jsonl", std::process::id()));
         let _ = fs::remove_file(&p);
         p
     }
@@ -311,7 +343,10 @@ mod tests {
         t.poll();
         assert_eq!(t.model.as_deref(), Some("claude-opus-5-5"));
         assert_eq!(t.ctx_tokens, 1010);
-        assert_eq!(t.out_tokens, 50, "le usage répété du même message n'est compté qu'une fois");
+        assert_eq!(
+            t.out_tokens, 50,
+            "le usage répété du même message n'est compté qu'une fois"
+        );
         assert_eq!(t.git_branch.as_deref(), Some("main"));
         assert_eq!(t.feed.len(), 1);
         assert_eq!(t.feed[0].label, "Bash");
@@ -328,7 +363,9 @@ mod tests {
     #[test]
     fn skips_injected_prompts_and_reports_errors() {
         let mut t = Transcript::new(PathBuf::from("unused"));
-        t.ingest(&json!({"type":"user","message":{"content":"<system-reminder>x</system-reminder>"}}));
+        t.ingest(
+            &json!({"type":"user","message":{"content":"<system-reminder>x</system-reminder>"}}),
+        );
         t.ingest(&json!({"type":"user","isMeta":true,"message":{"content":"caché"}}));
         t.ingest(&json!({"type":"user","message":{"content":[
             {"type":"tool_result","is_error":true,"content":"Exit code 1\nboom"}]}}));
@@ -339,8 +376,14 @@ mod tests {
 
     #[test]
     fn labels_mcp_tools() {
-        assert_eq!(tool_label("mcp__sentry__search_issues"), "sentry:search_issues");
-        assert_eq!(tool_label("mcp__a7989fe8-3f80-4f07-9a40-210d3c3c26f4__getJiraIssue"), "mcp:getJiraIssue");
+        assert_eq!(
+            tool_label("mcp__sentry__search_issues"),
+            "sentry:search_issues"
+        );
+        assert_eq!(
+            tool_label("mcp__a7989fe8-3f80-4f07-9a40-210d3c3c26f4__getJiraIssue"),
+            "mcp:getJiraIssue"
+        );
         assert_eq!(tool_label("Read"), "Read");
     }
 }

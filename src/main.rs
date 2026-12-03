@@ -45,17 +45,38 @@ struct Args {
 }
 
 fn parse_args() -> Result<Args> {
-    let mut args = Args { claude_dir: None, oauth: true, dump: false, frame: None, all: false, tick: Duration::from_millis(1000) };
+    let mut args = Args {
+        claude_dir: None,
+        oauth: true,
+        dump: false,
+        frame: None,
+        all: false,
+        tick: Duration::from_millis(1000),
+    };
     let mut it = std::env::args().skip(1);
     while let Some(a) = it.next() {
         match a.as_str() {
-            "--claude-dir" => args.claude_dir = Some(it.next().ok_or_else(|| anyhow!("--claude-dir attend un chemin"))?.into()),
+            "--claude-dir" => {
+                args.claude_dir = Some(
+                    it.next()
+                        .ok_or_else(|| anyhow!("--claude-dir attend un chemin"))?
+                        .into(),
+                )
+            }
             "--no-oauth" => args.oauth = false,
             "--all" => args.all = true,
             "--dump" => args.dump = true,
-            "--frame" => args.frame = Some(it.next().ok_or_else(|| anyhow!("--frame attend LARGEURxHAUTEUR"))?),
+            "--frame" => {
+                args.frame = Some(
+                    it.next()
+                        .ok_or_else(|| anyhow!("--frame attend LARGEURxHAUTEUR"))?,
+                )
+            }
             "--tick" => {
-                let ms: u64 = it.next().ok_or_else(|| anyhow!("--tick attend un nombre de ms"))?.parse()?;
+                let ms: u64 = it
+                    .next()
+                    .ok_or_else(|| anyhow!("--tick attend un nombre de ms"))?
+                    .parse()?;
                 args.tick = Duration::from_millis(ms.max(200));
             }
             "-h" | "--help" => {
@@ -126,7 +147,10 @@ fn handle_key(app: &mut App, k: KeyEvent) -> bool {
         return false;
     }
     if app.show_help {
-        if matches!(k.code, KeyCode::Esc | KeyCode::Char('?') | KeyCode::Char('q') | KeyCode::Enter) {
+        if matches!(
+            k.code,
+            KeyCode::Esc | KeyCode::Char('?') | KeyCode::Char('q') | KeyCode::Enter
+        ) {
             app.show_help = false;
         }
         return false;
@@ -174,7 +198,9 @@ fn prime(app: &mut App) {
 
 /// Dessine une image de l'interface dans un tampon et l'imprime (sans couleurs).
 fn frame(app: &mut App, size: &str) -> Result<()> {
-    let (w, h) = size.split_once('x').ok_or_else(|| anyhow!("--frame attend LARGEURxHAUTEUR, par ex. 120x40"))?;
+    let (w, h) = size
+        .split_once('x')
+        .ok_or_else(|| anyhow!("--frame attend LARGEURxHAUTEUR, par ex. 120x40"))?;
     let (w, h): (u16, u16) = (w.parse()?, h.parse()?);
     prime(app);
     let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(w, h))?;
@@ -197,13 +223,21 @@ fn dump(app: &mut App) {
 
     let win = |w: Option<&usage::Window>| match w {
         Some(w) => {
-            let reset = w.resets_at.map(|r| format!(" (reset {})", fmt::clock(r))).unwrap_or_default();
+            let reset = w
+                .resets_at
+                .map(|r| format!(" (reset {})", fmt::clock(r)))
+                .unwrap_or_default();
             format!("{:.0} %{reset}", w.pct)
         }
         None => "—".into(),
     };
     match app.usage.best() {
-        Some(s) => println!("Usage   : 5 h {} · 7 j {} [{}]", win(s.five_hour.as_ref()), win(s.seven_day.as_ref()), s.source),
+        Some(s) => println!(
+            "Usage   : 5 h {} · 7 j {} [{}]",
+            win(s.five_hour.as_ref()),
+            win(s.seven_day.as_ref()),
+            s.source
+        ),
         None => println!("Usage   : aucune donnée"),
     }
     if let Some(e) = &app.usage.oauth_error {
@@ -229,9 +263,25 @@ fn dump(app: &mut App) {
                     fmt::tokens(t.out_tokens),
                     t.git_branch.as_deref().unwrap_or("—")
                 );
-                for l in t.feed.iter().rev().take(4).collect::<Vec<_>>().into_iter().rev() {
-                    let label = if l.label.is_empty() { String::new() } else { format!("[{}] ", l.label) };
-                    println!("      {} {label}{}", l.ts.map(fmt::hms).unwrap_or_default(), fmt::one_line(&l.text, 90));
+                for l in t
+                    .feed
+                    .iter()
+                    .rev()
+                    .take(4)
+                    .collect::<Vec<_>>()
+                    .into_iter()
+                    .rev()
+                {
+                    let label = if l.label.is_empty() {
+                        String::new()
+                    } else {
+                        format!("[{}] ", l.label)
+                    };
+                    println!(
+                        "      {} {label}{}",
+                        l.ts.map(fmt::hms).unwrap_or_default(),
+                        fmt::one_line(&l.text, 90)
+                    );
                 }
             }
             None => println!("    transcription introuvable"),

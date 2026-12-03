@@ -39,7 +39,10 @@ fn check(p: PathBuf) -> Result<PathBuf> {
     if p.join("projects").is_dir() || p.join("sessions").is_dir() {
         Ok(p)
     } else {
-        bail!("{} ne ressemble pas à un dossier .claude (ni projects/ ni sessions/)", p.display())
+        bail!(
+            "{} ne ressemble pas à un dossier .claude (ni projects/ ni sessions/)",
+            p.display()
+        )
     }
 }
 
@@ -61,7 +64,9 @@ fn windows_claude_dir_from_wsl() -> Option<PathBuf> {
 /// Nom du dossier de projet : chaque caractère non alphanumérique devient `-`.
 /// `C:\dev\mon-app` -> `C--dev-mon-app`.
 pub fn project_slug(cwd: &str) -> String {
-    cwd.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect()
+    cwd.chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+        .collect()
 }
 
 /// Cherche `<sessionId>.jsonl` d'abord dans le dossier du projet (comparaison
@@ -70,7 +75,11 @@ pub fn find_transcript(claude_dir: &Path, session_id: &str, cwd: &str) -> Option
     let projects = claude_dir.join("projects");
     let file = format!("{session_id}.jsonl");
     let slug = project_slug(cwd).to_lowercase();
-    let dirs: Vec<PathBuf> = fs::read_dir(&projects).ok()?.flatten().map(|e| e.path()).collect();
+    let dirs: Vec<PathBuf> = fs::read_dir(&projects)
+        .ok()?
+        .flatten()
+        .map(|e| e.path())
+        .collect();
 
     let matching = dirs.iter().filter(|d| {
         d.file_name()
@@ -104,6 +113,9 @@ mod tests {
     #[test]
     fn subagents_next_to_transcript() {
         let p = Path::new("/x/projects/p/abc.jsonl");
-        assert_eq!(subagents_dir(p), PathBuf::from("/x/projects/p/abc/subagents"));
+        assert_eq!(
+            subagents_dir(p),
+            PathBuf::from("/x/projects/p/abc/subagents")
+        );
     }
 }

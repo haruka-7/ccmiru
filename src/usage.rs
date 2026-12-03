@@ -75,10 +75,15 @@ impl Usage {
     }
 
     pub fn poll(&mut self) {
-        let mtime = fs::metadata(&self.cache_path).and_then(|m| m.modified()).ok();
+        let mtime = fs::metadata(&self.cache_path)
+            .and_then(|m| m.modified())
+            .ok();
         if mtime.is_some() && mtime != self.cache_mtime {
             self.cache_mtime = mtime;
-            if let Some(s) = fs::read_to_string(&self.cache_path).ok().and_then(|t| parse_cache(&t)) {
+            if let Some(s) = fs::read_to_string(&self.cache_path)
+                .ok()
+                .and_then(|t| parse_cache(&t))
+            {
                 self.cache = Some(s);
             }
         }
@@ -116,20 +121,39 @@ impl Usage {
 /// `{"updated_at": ms, "five_hour": {"used_percentage": 42, "resets_at": 1764000000}, ...}`
 pub fn parse_cache(text: &str) -> Option<Snapshot> {
     let v: Value = serde_json::from_str(text).ok()?;
-    let at = v["updated_at"].as_i64().and_then(|ms| Utc.timestamp_millis_opt(ms).single()).unwrap_or_else(Utc::now);
+    let at = v["updated_at"]
+        .as_i64()
+        .and_then(|ms| Utc.timestamp_millis_opt(ms).single())
+        .unwrap_or_else(Utc::now);
     let win = |w: &Value| -> Option<Window> {
-        Some(Window { pct: w["used_percentage"].as_f64()?, resets_at: parse_time(&w["resets_at"]) })
+        Some(Window {
+            pct: w["used_percentage"].as_f64()?,
+            resets_at: parse_time(&w["resets_at"]),
+        })
     };
-    Some(Snapshot { five_hour: win(&v["five_hour"]), seven_day: win(&v["seven_day"]), at, source: "statusline" })
+    Some(Snapshot {
+        five_hour: win(&v["five_hour"]),
+        seven_day: win(&v["seven_day"]),
+        at,
+        source: "statusline",
+    })
 }
 
 /// `{"five_hour": {"utilization": 8.0, "resets_at": "2026-12-03T14:00:00Z"}, ...}`
 pub fn parse_oauth(text: &str) -> Option<Snapshot> {
     let v: Value = serde_json::from_str(text).ok()?;
     let win = |w: &Value| -> Option<Window> {
-        Some(Window { pct: w["utilization"].as_f64()?, resets_at: parse_time(&w["resets_at"]) })
+        Some(Window {
+            pct: w["utilization"].as_f64()?,
+            resets_at: parse_time(&w["resets_at"]),
+        })
     };
-    Some(Snapshot { five_hour: win(&v["five_hour"]), seven_day: win(&v["seven_day"]), at: Utc::now(), source: "oauth" })
+    Some(Snapshot {
+        five_hour: win(&v["five_hour"]),
+        seven_day: win(&v["seven_day"]),
+        at: Utc::now(),
+        source: "oauth",
+    })
 }
 
 /// Secondes epoch (statusline) ou chaîne ISO 8601 (API).
@@ -141,7 +165,9 @@ fn parse_time(v: &Value) -> Option<DateTime<Utc>> {
             let secs = if x > 1e11 { x / 1000.0 } else { x };
             Utc.timestamp_opt(secs as i64, 0).single()
         }
-        Value::String(s) => DateTime::parse_from_rfc3339(s).ok().map(|d| d.with_timezone(&Utc)),
+        Value::String(s) => DateTime::parse_from_rfc3339(s)
+            .ok()
+            .map(|d| d.with_timezone(&Utc)),
         _ => None,
     }
 }
@@ -149,7 +175,11 @@ fn parse_time(v: &Value) -> Option<DateTime<Utc>> {
 fn oauth_loop(creds: PathBuf, tx: Sender<Result<Snapshot, String>>) {
     loop {
         let res = fetch_oauth(&creds);
-        let wait = if res.is_ok() { OAUTH_EVERY } else { OAUTH_RETRY };
+        let wait = if res.is_ok() {
+            OAUTH_EVERY
+        } else {
+            OAUTH_RETRY
+        };
         if tx.send(res).is_err() {
             return;
         }
@@ -159,33 +189,57 @@ fn oauth_loop(creds: PathBuf, tx: Sender<Result<Snapshot, String>>) {
 
 fn fetch_oauth(creds: &Path) -> Result<Snapshot, String> {
     let text = fs::read_to_string(creds).map_err(|e| format!("identifiants illisibles ({e})"))?;
-    let v: Value = serde_json::from_str(&text).map_err(|_| "identifiants : JSON invalide".to_string())?;
+    let v: Value =
+        serde_json::from_str(&text).map_err(|_| "identifiants : JSON invalide".to_string())?;
     let oauth = &v["claudeAiOauth"];
-    let token = oauth["accessToken"].as_str().ok_or("pas de jeton OAuth (connexion par clé API ?)")?;
+    let token = oauth["accessToken"]
+        .as_str()
+        .ok_or("pas de jeton OAuth (connexion par clé API ?)")?;
     if let Some(exp) = oauth["expiresAt"].as_i64() {
         if exp <= Utc::now().timestamp_millis() {
-            return Err("jeton OAuth expiré : il sera renouvelé à la prochaine requête d'une session".into());
+            return Err(
+                "jeton OAuth expiré : il sera renouvelé à la prochaine requête d'une session"
+                    .into(),
+            );
         }
     }
 
     let mut cmd = Command::new(if cfg!(windows) { "curl.exe" } else { "curl" });
-    cmd.args(["-sS", "--max-time", "15", "-H", "@-", "-w", "\n%{http_code}"]);
+    cmd.args([
+        "-sS",
+        "--max-time",
+        "15",
+        "-H",
+        "@-",
+        "-w",
+        "\n%{http_code}",
+    ]);
     if cfg!(windows) {
         // Les proxys d'entreprise empêchent souvent la vérification de révocation (schannel).
         cmd.arg("--ssl-no-revoke");
     }
-    cmd.arg(OAUTH_URL).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    cmd.arg(OAUTH_URL)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     let mut child = cmd.spawn().map_err(|e| format!("curl introuvable ({e})"))?;
     if let Some(mut stdin) = child.stdin.take() {
         let headers = format!("Authorization: Bearer {token}\nanthropic-beta: oauth-2025-04-20\n");
-        stdin.write_all(headers.as_bytes()).map_err(|e| format!("curl : {e}"))?;
+        stdin
+            .write_all(headers.as_bytes())
+            .map_err(|e| format!("curl : {e}"))?;
     }
-    let out = child.wait_with_output().map_err(|e| format!("curl : {e}"))?;
+    let out = child
+        .wait_with_output()
+        .map_err(|e| format!("curl : {e}"))?;
     let stdout = String::from_utf8_lossy(&out.stdout);
     let (body, code) = stdout.rsplit_once('\n').unwrap_or(("", stdout.as_ref()));
     match code.trim() {
         "200" => parse_oauth(body).ok_or_else(|| "réponse OAuth illisible".to_string()),
-        "000" | "" => Err(format!("réseau : {}", crate::fmt::one_line(&String::from_utf8_lossy(&out.stderr), 80))),
+        "000" | "" => Err(format!(
+            "réseau : {}",
+            crate::fmt::one_line(&String::from_utf8_lossy(&out.stderr), 80)
+        )),
         "401" | "403" => Err(format!("HTTP {} : jeton refusé", code.trim())),
         "429" => Err("HTTP 429 : trop de requêtes, nouvel essai dans 5 min".into()),
         c => Err(format!("HTTP {c}")),
@@ -215,7 +269,10 @@ mod tests {
             r#"{"five_hour":{"utilization":8.0,"resets_at":"2026-12-03T14:00:00+00:00"},"seven_day":{"utilization":31,"resets_at":null},"seven_day_opus":null}"#,
         )
         .unwrap();
-        assert_eq!(s.five_hour.unwrap().resets_at.unwrap().to_rfc3339(), "2026-12-03T14:00:00+00:00");
+        assert_eq!(
+            s.five_hour.unwrap().resets_at.unwrap().to_rfc3339(),
+            "2026-12-03T14:00:00+00:00"
+        );
         let w = s.seven_day.unwrap();
         assert_eq!(w.pct, 31.0);
         assert!(w.resets_at.is_none());
@@ -224,7 +281,12 @@ mod tests {
     #[test]
     fn picks_most_recent_source() {
         let mut u = Usage::new(Path::new("/nonexistent"), false);
-        let snap = |at: i64, source| Snapshot { five_hour: None, seven_day: None, at: Utc.timestamp_opt(at, 0).unwrap(), source };
+        let snap = |at: i64, source| Snapshot {
+            five_hour: None,
+            seven_day: None,
+            at: Utc.timestamp_opt(at, 0).unwrap(),
+            source,
+        };
         u.cache = Some(snap(100, "statusline"));
         u.oauth = Some(snap(200, "oauth"));
         assert_eq!(u.best().unwrap().source, "oauth");

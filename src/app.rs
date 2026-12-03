@@ -64,7 +64,11 @@ impl App {
             self.store.ensure_agent_loaded(&sid, &aid);
         }
         if self.view == View::Focus {
-            let gone = self.selected.as_ref().map(|r| !self.store.sessions.contains_key(row_session(r))).unwrap_or(true);
+            let gone = self
+                .selected
+                .as_ref()
+                .map(|r| !self.store.sessions.contains_key(row_session(r)))
+                .unwrap_or(true);
             if gone {
                 self.close_focus();
             }
@@ -75,19 +79,30 @@ impl App {
     /// à chaque changement de statut ; les sessions arrêtées à la fin.
     pub fn sorted_sessions(&self) -> Vec<&SessionState> {
         let mut v: Vec<&SessionState> = self.store.sessions.values().collect();
-        v.sort_by_key(|s| (s.alive == Some(false), s.info.started_at.unwrap_or(i64::MAX), s.info.session_id.clone()));
+        v.sort_by_key(|s| {
+            (
+                s.alive == Some(false),
+                s.info.started_at.unwrap_or(i64::MAX),
+                s.info.session_id.clone(),
+            )
+        });
         v
     }
 
     pub fn grid_sessions(&self) -> Vec<&SessionState> {
-        self.sorted_sessions().into_iter().filter(|s| self.show_all_sessions || s.is_active()).collect()
+        self.sorted_sessions()
+            .into_iter()
+            .filter(|s| self.show_all_sessions || s.is_active())
+            .collect()
     }
 
     pub fn visible_agents<'a>(&self, s: &'a SessionState) -> Vec<&'a AgentState> {
         let mut v: Vec<&AgentState> = s
             .agents
             .values()
-            .filter(|a| self.show_done || a.status() != AgentStatus::Done || a.age() < DONE_VISIBLE_FOR)
+            .filter(|a| {
+                self.show_done || a.status() != AgentStatus::Done || a.age() < DONE_VISIBLE_FOR
+            })
             .collect();
         v.sort_by_key(|a| (a.status(), Reverse(a.last_write())));
         v
@@ -100,7 +115,11 @@ impl App {
         if sids.is_empty() {
             return None;
         }
-        match self.grid_sel.as_ref().and_then(|s| sids.iter().position(|x| x == s)) {
+        match self
+            .grid_sel
+            .as_ref()
+            .and_then(|s| sids.iter().position(|x| x == s))
+        {
             Some(i) => Some(i),
             None => {
                 self.grid_sel = Some(sids[0].clone());
@@ -110,8 +129,14 @@ impl App {
     }
 
     pub fn grid_move(&mut self, delta: isize) {
-        let sids: Vec<String> = self.grid_sessions().iter().map(|s| s.info.session_id.clone()).collect();
-        let Some(i) = self.grid_index(&sids) else { return };
+        let sids: Vec<String> = self
+            .grid_sessions()
+            .iter()
+            .map(|s| s.info.session_id.clone())
+            .collect();
+        let Some(i) = self.grid_index(&sids) else {
+            return;
+        };
         let j = i as isize + delta;
         if (0..sids.len() as isize).contains(&j) {
             self.grid_sel = Some(sids[j as usize].clone());
@@ -141,10 +166,18 @@ impl App {
 
     /// La session ouverte et ses agents.
     pub fn rows(&self) -> Vec<Row> {
-        let Some(sid) = self.selected.as_ref().map(row_session) else { return Vec::new() };
-        let Some(s) = self.store.sessions.get(sid) else { return Vec::new() };
+        let Some(sid) = self.selected.as_ref().map(row_session) else {
+            return Vec::new();
+        };
+        let Some(s) = self.store.sessions.get(sid) else {
+            return Vec::new();
+        };
         let mut rows = vec![Row::Session(sid.to_string())];
-        rows.extend(self.visible_agents(s).into_iter().map(|a| Row::Agent(sid.to_string(), a.id.clone())));
+        rows.extend(
+            self.visible_agents(s)
+                .into_iter()
+                .map(|a| Row::Agent(sid.to_string(), a.id.clone())),
+        );
         rows
     }
 
@@ -153,7 +186,11 @@ impl App {
         if rows.is_empty() {
             return None;
         }
-        match self.selected.as_ref().and_then(|sel| rows.iter().position(|r| r == sel)) {
+        match self
+            .selected
+            .as_ref()
+            .and_then(|sel| rows.iter().position(|r| r == sel))
+        {
             Some(i) => Some(i),
             None => {
                 self.selected = Some(rows[0].clone());
@@ -164,7 +201,9 @@ impl App {
 
     pub fn move_selection(&mut self, delta: isize) {
         let rows = self.rows();
-        let Some(i) = self.selected_index(&rows) else { return };
+        let Some(i) = self.selected_index(&rows) else {
+            return;
+        };
         let j = (i as isize + delta).clamp(0, rows.len() as isize - 1) as usize;
         if j != i {
             self.selected = Some(rows[j].clone());

@@ -7,7 +7,9 @@ use crate::transcript::{FeedKind, FeedLine, Transcript};
 use crate::usage::Window;
 use chrono::{Local, Utc};
 use ratatui::prelude::*;
-use ratatui::widgets::{Block, BorderType, Clear, Gauge, List, ListItem, ListState, Paragraph, Wrap};
+use ratatui::widgets::{
+    Block, BorderType, Clear, Gauge, List, ListItem, ListState, Paragraph, Wrap,
+};
 
 const ORANGE: Color = Color::Rgb(255, 150, 40);
 const LABEL_WIDTH: usize = 10;
@@ -18,14 +20,21 @@ const CARD_AGENT_LINES: usize = 4;
 const CARD_MIN_WIDTH: u16 = 56;
 
 pub fn draw(f: &mut Frame, app: &mut App) {
-    let [header, usage, body, footer] =
-        Layout::vertical([Constraint::Length(1), Constraint::Length(3), Constraint::Min(6), Constraint::Length(1)]).areas(f.area());
+    let [header, usage, body, footer] = Layout::vertical([
+        Constraint::Length(1),
+        Constraint::Length(3),
+        Constraint::Min(6),
+        Constraint::Length(1),
+    ])
+    .areas(f.area());
     draw_header(f, app, header);
     draw_usage(f, app, usage);
     match app.view {
         View::Grid => draw_grid(f, app, body),
         View::Focus => {
-            let [left, right] = Layout::horizontal([Constraint::Percentage(35), Constraint::Percentage(65)]).areas(body);
+            let [left, right] =
+                Layout::horizontal([Constraint::Percentage(35), Constraint::Percentage(65)])
+                    .areas(body);
             let rows = app.rows();
             let selected = app.selected_index(&rows);
             draw_list(f, app, &rows, selected, left);
@@ -50,18 +59,37 @@ fn pct_color(pct: f64) -> Color {
 // ── En-tête et usage ────────────────────────────────────────────────────
 
 fn draw_header(f: &mut Frame, app: &App, area: Rect) {
-    let open = app.store.sessions.values().filter(|s| s.alive != Some(false)).count();
+    let open = app
+        .store
+        .sessions
+        .values()
+        .filter(|s| s.alive != Some(false))
+        .count();
     let busy = app.store.sessions.values().filter(|s| s.is_busy()).count();
-    let agents: usize = app.store.sessions.values().map(|s| s.running_agents()).sum();
+    let agents: usize = app
+        .store
+        .sessions
+        .values()
+        .map(|s| s.running_agents())
+        .sum();
     let mut spans = vec![
-        Span::styled(" ccmiru ", Style::new().fg(Color::Black).bg(Color::Cyan).bold()),
+        Span::styled(
+            " ccmiru ",
+            Style::new().fg(Color::Black).bg(Color::Cyan).bold(),
+        ),
         Span::raw(format!("  {open} session(s) ouverte(s) · ")),
         Span::styled(format!("{busy} en cours"), Style::new().fg(Color::Green)),
         Span::raw(" · "),
-        Span::styled(format!("{agents} agent(s) actif(s)"), Style::new().fg(Color::Green)),
+        Span::styled(
+            format!("{agents} agent(s) actif(s)"),
+            Style::new().fg(Color::Green),
+        ),
     ];
     if let Some(e) = &app.store.error {
-        spans.push(Span::styled(format!("  ⚠ {e}"), Style::new().fg(Color::Red)));
+        spans.push(Span::styled(
+            format!("  ⚠ {e}"),
+            Style::new().fg(Color::Red),
+        ));
     }
     f.render_widget(Line::from(spans), area);
     let now = Local::now().format("%H:%M:%S ").to_string();
@@ -69,11 +97,21 @@ fn draw_header(f: &mut Frame, app: &App, area: Rect) {
 }
 
 fn draw_usage(f: &mut Frame, app: &App, area: Rect) {
-    let [g5, g7, info] =
-        Layout::horizontal([Constraint::Percentage(38), Constraint::Percentage(38), Constraint::Percentage(24)]).areas(area);
+    let [g5, g7, info] = Layout::horizontal([
+        Constraint::Percentage(38),
+        Constraint::Percentage(38),
+        Constraint::Percentage(24),
+    ])
+    .areas(area);
     let snap = app.usage.best();
-    f.render_widget(usage_gauge(" 5 heures ", snap.and_then(|s| s.five_hour.as_ref())), g5);
-    f.render_widget(usage_gauge(" 7 jours ", snap.and_then(|s| s.seven_day.as_ref())), g7);
+    f.render_widget(
+        usage_gauge(" 5 heures ", snap.and_then(|s| s.five_hour.as_ref())),
+        g5,
+    );
+    f.render_widget(
+        usage_gauge(" 7 jours ", snap.and_then(|s| s.seven_day.as_ref())),
+        g7,
+    );
 
     let mut lines = Vec::new();
     match snap {
@@ -92,30 +130,47 @@ fn draw_usage(f: &mut Frame, app: &App, area: Rect) {
     } else if !app.usage.oauth_enabled {
         lines.push(Line::from("oauth désactivé").dark_gray());
     }
-    let block = Block::bordered().border_type(BorderType::Rounded).title(" Usage ");
-    f.render_widget(Paragraph::new(lines).block(block).wrap(Wrap { trim: true }), info);
+    let block = Block::bordered()
+        .border_type(BorderType::Rounded)
+        .title(" Usage ");
+    f.render_widget(
+        Paragraph::new(lines).block(block).wrap(Wrap { trim: true }),
+        info,
+    );
 }
 
 fn usage_gauge<'a>(title: &'a str, w: Option<&Window>) -> Gauge<'a> {
-    let block = Block::bordered().border_type(BorderType::Rounded).title(title);
+    let block = Block::bordered()
+        .border_type(BorderType::Rounded)
+        .title(title);
     let gauge = Gauge::default().block(block).use_unicode(true);
     match w {
         Some(w) if w.is_reset() => gauge
             .ratio(0.0)
-            .label(format!("réinitialisé à {}", w.resets_at.map(clock).unwrap_or_default()))
+            .label(format!(
+                "réinitialisé à {}",
+                w.resets_at.map(clock).unwrap_or_default()
+            ))
             .gauge_style(Style::new().fg(Color::Green)),
         Some(w) => {
             let mut label = format!("{:.0} %", w.pct);
             if let Some(r) = w.resets_at {
                 let left = (r - Utc::now()).to_std().unwrap_or_default();
-                label.push_str(&format!(" · reset {} (dans {})", clock(r), short_duration(left)));
+                label.push_str(&format!(
+                    " · reset {} (dans {})",
+                    clock(r),
+                    short_duration(left)
+                ));
             }
             gauge
                 .ratio((w.pct / 100.0).clamp(0.0, 1.0))
                 .label(Span::styled(label, Style::new().fg(Color::White).bold()))
                 .gauge_style(Style::new().fg(pct_color(w.pct)).bg(Color::Black))
         }
-        None => gauge.ratio(0.0).label("—").gauge_style(Style::new().fg(Color::DarkGray)),
+        None => gauge
+            .ratio(0.0)
+            .label("—")
+            .gauge_style(Style::new().fg(Color::DarkGray)),
     }
 }
 
@@ -150,7 +205,10 @@ fn ctx_limit(model: Option<&str>, used: u64) -> u64 {
     if m.contains("haiku") {
         return 200_000;
     }
-    if ["claude-opus-5", "claude-sonnet-5", "claude-fable-5"].iter().any(|p| m.starts_with(p)) {
+    if ["claude-opus-5", "claude-sonnet-5", "claude-fable-5"]
+        .iter()
+        .any(|p| m.starts_with(p))
+    {
         1_000_000
     } else {
         200_000
@@ -173,19 +231,32 @@ fn ctx_spans(t: &Transcript, bar_width: usize) -> Vec<Span<'static>> {
     let pct = ratio * 100.0;
     vec![
         Span::styled(text_bar(ratio, bar_width), Style::new().fg(pct_color(pct))),
-        Span::raw(format!(" {} / {} ({pct:.0} %)", tokens(t.ctx_tokens), tokens(limit))),
+        Span::raw(format!(
+            " {} / {} ({pct:.0} %)",
+            tokens(t.ctx_tokens),
+            tokens(limit)
+        )),
     ]
 }
 
 fn feed_line(l: &FeedLine) -> Line<'static> {
     let ts = l.ts.map(hms).unwrap_or_else(|| " ".repeat(11));
     let (label_style, text_style) = match l.kind {
-        FeedKind::Prompt => (Style::new().fg(Color::Magenta).bold(), Style::new().fg(Color::Magenta)),
+        FeedKind::Prompt => (
+            Style::new().fg(Color::Magenta).bold(),
+            Style::new().fg(Color::Magenta),
+        ),
         FeedKind::Text => (Style::new(), Style::new()),
         FeedKind::Tool => (Style::new().fg(Color::Cyan), Style::new().fg(Color::Gray)),
-        FeedKind::Error => (Style::new().fg(Color::Red).bold(), Style::new().fg(Color::Red)),
+        FeedKind::Error => (
+            Style::new().fg(Color::Red).bold(),
+            Style::new().fg(Color::Red),
+        ),
     };
-    let mut spans = vec![Span::styled(format!("{} ", ts.trim_end()), Style::new().dark_gray())];
+    let mut spans = vec![Span::styled(
+        format!("{} ", ts.trim_end()),
+        Style::new().dark_gray(),
+    )];
     if !l.label.is_empty() {
         spans.push(Span::styled(format!("[{}] ", l.label), label_style));
     }
@@ -200,14 +271,37 @@ fn dim(s: impl Into<String>) -> Span<'static> {
 // ── Grille de cartes ────────────────────────────────────────────────────
 
 fn draw_grid(f: &mut Frame, app: &mut App, area: Rect) {
-    let sids: Vec<String> = app.grid_sessions().iter().map(|s| s.info.session_id.clone()).collect();
+    let sids: Vec<String> = app
+        .grid_sessions()
+        .iter()
+        .map(|s| s.info.session_id.clone())
+        .collect();
     let Some(sel) = app.grid_index(&sids) else {
-        let open = app.store.sessions.values().filter(|s| s.alive != Some(false)).count();
-        let mut lines = vec![Line::from(""), Line::from("  Aucune session active.").dark_gray()];
+        let open = app
+            .store
+            .sessions
+            .values()
+            .filter(|s| s.alive != Some(false))
+            .count();
+        let mut lines = vec![
+            Line::from(""),
+            Line::from("  Aucune session active.").dark_gray(),
+        ];
         if open > 0 && !app.show_all_sessions {
-            lines.push(Line::from(format!("  {open} session(s) ouverte(s) au repos : touche t pour les afficher.")).dark_gray());
+            lines.push(
+                Line::from(format!(
+                    "  {open} session(s) ouverte(s) au repos : touche t pour les afficher."
+                ))
+                .dark_gray(),
+            );
         }
-        lines.push(Line::from(format!("  Dossier surveillé : {}", app.store.claude_dir.display())).dark_gray());
+        lines.push(
+            Line::from(format!(
+                "  Dossier surveillé : {}",
+                app.store.claude_dir.display()
+            ))
+            .dark_gray(),
+        );
         f.render_widget(Paragraph::new(lines), area);
         return;
     };
@@ -224,12 +318,17 @@ fn draw_grid(f: &mut Frame, app: &mut App, area: Rect) {
         .collect();
 
     // Rangées de cartes : hauteur = carte la plus haute de la rangée.
-    let heights: Vec<u16> = cards.chunks(cols).map(|r| r.iter().map(|c| c.1.len() as u16 + 2).max().unwrap_or(3)).collect();
+    let heights: Vec<u16> = cards
+        .chunks(cols)
+        .map(|r| r.iter().map(|c| c.1.len() as u16 + 2).max().unwrap_or(3))
+        .collect();
     let sel_row = sel / cols;
     if sel_row < app.grid_scroll {
         app.grid_scroll = sel_row;
     }
-    while app.grid_scroll < sel_row && heights[app.grid_scroll..=sel_row].iter().sum::<u16>() > area.height {
+    while app.grid_scroll < sel_row
+        && heights[app.grid_scroll..=sel_row].iter().sum::<u16>() > area.height
+    {
         app.grid_scroll += 1;
     }
 
@@ -243,9 +342,16 @@ fn draw_grid(f: &mut Frame, app: &mut App, area: Rect) {
         last_drawn = r;
         for (c, (title, lines, border)) in chunk.iter().enumerate() {
             let x = area.x + c as u16 * card_width;
-            let w = if c == cols - 1 { area.right() - x } else { card_width };
+            let w = if c == cols - 1 {
+                area.right() - x
+            } else {
+                card_width
+            };
             let rect = Rect::new(x, y, w, h);
-            let block = Block::bordered().border_type(BorderType::Rounded).border_style(*border).title(title.clone());
+            let block = Block::bordered()
+                .border_type(BorderType::Rounded)
+                .border_style(*border)
+                .title(title.clone());
             f.render_widget(Paragraph::new(lines.clone()).block(block), rect);
         }
         y += h;
@@ -255,12 +361,20 @@ fn draw_grid(f: &mut Frame, app: &mut App, area: Rect) {
     }
     if app.grid_scroll > 0 || last_drawn + 1 < heights.len() {
         let hint = format!(" rangée {}/{} ", sel_row + 1, heights.len());
-        f.render_widget(Line::from(hint).right_aligned().dark_gray(), Rect::new(area.x, area.bottom() - 1, area.width, 1));
+        f.render_widget(
+            Line::from(hint).right_aligned().dark_gray(),
+            Rect::new(area.x, area.bottom() - 1, area.width, 1),
+        );
     }
 }
 
 /// Titre, lignes et style de bordure d'une carte de session.
-fn card(app: &App, s: &SessionState, width: usize, selected: bool) -> (Line<'static>, Vec<Line<'static>>, Style) {
+fn card(
+    app: &App,
+    s: &SessionState,
+    width: usize,
+    selected: bool,
+) -> (Line<'static>, Vec<Line<'static>>, Style) {
     let (status, color) = session_status(s);
     let busy = s.is_busy();
     let mut lines: Vec<Line<'static>> = Vec::new();
@@ -296,7 +410,11 @@ fn card(app: &App, s: &SessionState, width: usize, selected: bool) -> (Line<'sta
         lines.push(Line::from(dim("─".repeat(width))));
         for a in agents.iter().take(CARD_AGENT_LINES) {
             let (icon, _, c) = agent_status(a);
-            let label_style = if a.status() == AgentStatus::Done { Style::new().dark_gray() } else { Style::new() };
+            let label_style = if a.status() == AgentStatus::Done {
+                Style::new().dark_gray()
+            } else {
+                Style::new()
+            };
             lines.push(Line::from(vec![
                 Span::styled(format!("{icon} "), Style::new().fg(c)),
                 Span::styled(a.label(), label_style),
@@ -304,7 +422,10 @@ fn card(app: &App, s: &SessionState, width: usize, selected: bool) -> (Line<'sta
             ]));
         }
         if agents.len() > CARD_AGENT_LINES {
-            lines.push(Line::from(dim(format!("  + {} autre(s) agent(s)", agents.len() - CARD_AGENT_LINES))));
+            lines.push(Line::from(dim(format!(
+                "  + {} autre(s) agent(s)",
+                agents.len() - CARD_AGENT_LINES
+            ))));
         }
     }
 
@@ -319,7 +440,14 @@ fn card(app: &App, s: &SessionState, width: usize, selected: bool) -> (Line<'sta
     let title = Line::from(vec![
         Span::raw(" "),
         Span::styled("◆ ", Style::new().fg(icon_color)),
-        Span::styled(s.title(), if selected { Style::new().fg(Color::Cyan).bold() } else { Style::new().bold() }),
+        Span::styled(
+            s.title(),
+            if selected {
+                Style::new().fg(Color::Cyan).bold()
+            } else {
+                Style::new().bold()
+            },
+        ),
         Span::raw(" "),
     ]);
     let border = if selected {
@@ -335,7 +463,13 @@ fn card(app: &App, s: &SessionState, width: usize, selected: bool) -> (Line<'sta
 // ── Vue détaillée d'une session ─────────────────────────────────────────
 
 fn draw_list(f: &mut Frame, app: &App, rows: &[Row], selected: Option<usize>, area: Rect) {
-    let block = Block::bordered().border_type(BorderType::Rounded).title(if app.show_done { " Agents · tous " } else { " Agents " });
+    let block = Block::bordered()
+        .border_type(BorderType::Rounded)
+        .title(if app.show_done {
+            " Agents · tous "
+        } else {
+            " Agents "
+        });
     let items: Vec<ListItem> = rows
         .iter()
         .enumerate()
@@ -344,7 +478,14 @@ fn draw_list(f: &mut Frame, app: &App, rows: &[Row], selected: Option<usize>, ar
                 let s = app.store.sessions.get(sid)?;
                 let (status, color) = session_status(s);
                 Some(ListItem::new(Line::from(vec![
-                    Span::styled("◆ ", Style::new().fg(if s.is_busy() { Color::Cyan } else { Color::DarkGray })),
+                    Span::styled(
+                        "◆ ",
+                        Style::new().fg(if s.is_busy() {
+                            Color::Cyan
+                        } else {
+                            Color::DarkGray
+                        }),
+                    ),
                     Span::styled("session principale", Style::new().bold()),
                     Span::raw("  "),
                     Span::styled(status, Style::new().fg(color)),
@@ -354,7 +495,11 @@ fn draw_list(f: &mut Frame, app: &App, rows: &[Row], selected: Option<usize>, ar
                 let a = app.store.sessions.get(sid)?.agents.get(aid)?;
                 let last_child = !matches!(rows.get(i + 1), Some(Row::Agent(..)));
                 let (icon, _, color) = agent_status(a);
-                let style = if a.status() == AgentStatus::Done { Style::new().dark_gray() } else { Style::new() };
+                let style = if a.status() == AgentStatus::Done {
+                    Style::new().dark_gray()
+                } else {
+                    Style::new()
+                };
                 Some(ListItem::new(Line::from(vec![
                     dim(if last_child { "  └ " } else { "  ├ " }),
                     Span::styled(format!("{icon} "), Style::new().fg(color)),
@@ -366,7 +511,11 @@ fn draw_list(f: &mut Frame, app: &App, rows: &[Row], selected: Option<usize>, ar
         .collect();
     let list = List::new(items)
         .block(block)
-        .highlight_style(Style::new().bg(Color::Rgb(45, 50, 65)).add_modifier(Modifier::BOLD))
+        .highlight_style(
+            Style::new()
+                .bg(Color::Rgb(45, 50, 65))
+                .add_modifier(Modifier::BOLD),
+        )
         .highlight_symbol("▌");
     let mut state = ListState::default().with_selected(selected);
     f.render_stateful_widget(list, area, &mut state);
@@ -379,15 +528,24 @@ fn kv(label: &str, value: Vec<Span<'static>>) -> Line<'static> {
 }
 
 fn transcript_lines(t: &Transcript, lines: &mut Vec<Line<'static>>) {
-    lines.push(kv("Modèle", vec![Span::raw(t.model.clone().unwrap_or_else(|| "—".into()))]));
+    lines.push(kv(
+        "Modèle",
+        vec![Span::raw(t.model.clone().unwrap_or_else(|| "—".into()))],
+    ));
     lines.push(kv("Contexte", ctx_spans(t, 20)));
     let mut out = vec![Span::raw(format!("{} tokens", tokens(t.out_tokens)))];
     if let Some(m) = t.mtime {
-        out.push(dim(format!(" · dernière écriture il y a {}", short_duration(since(m)))));
+        out.push(dim(format!(
+            " · dernière écriture il y a {}",
+            short_duration(since(m))
+        )));
     }
     lines.push(kv("Sortie", out));
     if let Some(e) = &t.error {
-        lines.push(kv("Erreur", vec![Span::styled(e.clone(), Style::new().fg(Color::Red))]));
+        lines.push(kv(
+            "Erreur",
+            vec![Span::styled(e.clone(), Style::new().fg(Color::Red))],
+        ));
     }
 }
 
@@ -401,7 +559,10 @@ fn draw_detail(f: &mut Frame, app: &App, area: Rect) {
             if let Some(s) = app.store.sessions.get(sid) {
                 title = " Session ";
                 let (status, color) = session_status(s);
-                lines.push(Line::from(Span::styled(s.title(), Style::new().bold().fg(Color::Cyan))));
+                lines.push(Line::from(Span::styled(
+                    s.title(),
+                    Style::new().bold().fg(Color::Cyan),
+                )));
                 lines.push(kv("Dossier", vec![Span::raw(s.info.cwd.clone())]));
                 if let Some(b) = s.transcript.as_ref().and_then(|t| t.git_branch.clone()) {
                     lines.push(kv("Branche", vec![Span::raw(b)]));
@@ -411,27 +572,50 @@ fn draw_detail(f: &mut Frame, app: &App, area: Rect) {
                     Some(false) => "absent",
                     None => "non vérifié",
                 };
-                let mut st = vec![Span::styled(status, Style::new().fg(color)), dim(format!(" · PID {} ({alive})", s.info.pid))];
+                let mut st = vec![
+                    Span::styled(status, Style::new().fg(color)),
+                    dim(format!(" · PID {} ({alive})", s.info.pid)),
+                ];
                 if let Some(e) = &s.info.entrypoint {
-                    st.push(dim(format!(" · {e} {}", s.info.version.clone().unwrap_or_default())));
+                    st.push(dim(format!(
+                        " · {e} {}",
+                        s.info.version.clone().unwrap_or_default()
+                    )));
                 }
                 lines.push(kv("Statut", st));
                 match &s.transcript {
                     Some(t) => transcript_lines(t, &mut lines),
-                    None => lines.push(kv("Journal", vec![Span::raw("transcription introuvable").fg(ORANGE)])),
+                    None => lines.push(kv(
+                        "Journal",
+                        vec![Span::raw("transcription introuvable").fg(ORANGE)],
+                    )),
                 }
                 let total = s.agents.len();
                 if total > 0 {
-                    lines.push(kv("Agents", vec![Span::raw(format!("{} en cours / {total}", s.running_agents()))]));
+                    lines.push(kv(
+                        "Agents",
+                        vec![Span::raw(format!(
+                            "{} en cours / {total}",
+                            s.running_agents()
+                        ))],
+                    ));
                 }
                 transcript = s.transcript.as_ref();
             }
         }
         Some(Row::Agent(sid, aid)) => {
-            if let Some((s, a)) = app.store.sessions.get(sid).and_then(|s| s.agents.get(aid).map(|a| (s, a))) {
+            if let Some((s, a)) = app
+                .store
+                .sessions
+                .get(sid)
+                .and_then(|s| s.agents.get(aid).map(|a| (s, a)))
+            {
                 title = " Sous-agent ";
                 let (_, status, color) = agent_status(a);
-                lines.push(Line::from(Span::styled(a.label(), Style::new().bold().fg(Color::Cyan))));
+                lines.push(Line::from(Span::styled(
+                    a.label(),
+                    Style::new().bold().fg(Color::Cyan),
+                )));
                 lines.push(kv("Type", vec![Span::raw(a.kind())]));
                 let mut st = vec![Span::styled(status, Style::new().fg(color))];
                 if let Some(shape) = &a.meta.request_shape {
@@ -447,8 +631,11 @@ fn draw_detail(f: &mut Frame, app: &App, area: Rect) {
     }
 
     let info_height = (lines.len() as u16 + 2).min(area.height.saturating_sub(3));
-    let [info, feed] = Layout::vertical([Constraint::Length(info_height), Constraint::Min(3)]).areas(area);
-    let block = Block::bordered().border_type(BorderType::Rounded).title(title);
+    let [info, feed] =
+        Layout::vertical([Constraint::Length(info_height), Constraint::Min(3)]).areas(area);
+    let block = Block::bordered()
+        .border_type(BorderType::Rounded)
+        .title(title);
     f.render_widget(Paragraph::new(lines).block(block), info);
     draw_feed(f, app, transcript, feed);
 }
@@ -459,9 +646,17 @@ fn draw_feed(f: &mut Frame, app: &App, t: Option<&Transcript>, area: Rect) {
     let offset = app.feed_offset.min(total.saturating_sub(visible));
     let end = total - offset;
     let start = end.saturating_sub(visible);
-    let lines: Vec<Line> = t.map(|t| t.feed.range(start..end).map(feed_line).collect()).unwrap_or_default();
-    let title = if offset > 0 { format!(" Activité · ↑ {offset} ligne(s) ") } else { " Activité ".to_string() };
-    let block = Block::bordered().border_type(BorderType::Rounded).title(title);
+    let lines: Vec<Line> = t
+        .map(|t| t.feed.range(start..end).map(feed_line).collect())
+        .unwrap_or_default();
+    let title = if offset > 0 {
+        format!(" Activité · ↑ {offset} ligne(s) ")
+    } else {
+        " Activité ".to_string()
+    };
+    let block = Block::bordered()
+        .border_type(BorderType::Rounded)
+        .title(title);
     f.render_widget(Paragraph::new(lines).block(block), area);
 }
 
@@ -470,7 +665,11 @@ fn draw_feed(f: &mut Frame, app: &App, t: Option<&Transcript>, area: Rect) {
 fn draw_footer(f: &mut Frame, app: &App, area: Rect) {
     let key = |k: &'static str| Span::styled(k, Style::new().fg(Color::Black).bg(Color::Gray));
     let txt = |t: &'static str| dim(t);
-    let done = if app.show_done { " masquer agents terminés  " } else { " agents terminés  " };
+    let done = if app.show_done {
+        " masquer agents terminés  "
+    } else {
+        " agents terminés  "
+    };
     let spans = match app.view {
         View::Grid => vec![
             key(" ←↑↓→ "),
@@ -478,7 +677,11 @@ fn draw_footer(f: &mut Frame, app: &App, area: Rect) {
             key(" Entrée "),
             txt(" détail  "),
             key(" t "),
-            txt(if app.show_all_sessions { " sessions actives  " } else { " toutes les sessions  " }),
+            txt(if app.show_all_sessions {
+                " sessions actives  "
+            } else {
+                " toutes les sessions  "
+            }),
             key(" a "),
             txt(done),
             key(" ? "),
@@ -539,7 +742,14 @@ fn draw_help(f: &mut Frame) {
         Line::from("  Active = en cours, agent actif ou activité < 10 min").dark_gray(),
     ];
     f.render_widget(Clear, rect);
-    f.render_widget(Paragraph::new(lines).block(Block::bordered().border_type(BorderType::Rounded).title(" Aide ")), rect);
+    f.render_widget(
+        Paragraph::new(lines).block(
+            Block::bordered()
+                .border_type(BorderType::Rounded)
+                .title(" Aide "),
+        ),
+        rect,
+    );
 }
 
 #[cfg(test)]

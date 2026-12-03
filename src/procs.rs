@@ -18,7 +18,11 @@ pub struct ProcChecker {
 
 impl ProcChecker {
     pub fn new(wsl: bool) -> Self {
-        Self { wsl, windows_pids: None, last: None }
+        Self {
+            wsl,
+            windows_pids: None,
+            last: None,
+        }
     }
 
     fn can_see_windows(&self) -> bool {
@@ -30,12 +34,18 @@ impl ProcChecker {
             return;
         }
         self.last = Some(Instant::now());
-        self.windows_pids = list_windows_pids(if cfg!(windows) { "tasklist" } else { "tasklist.exe" });
+        self.windows_pids = list_windows_pids(if cfg!(windows) {
+            "tasklist"
+        } else {
+            "tasklist.exe"
+        });
     }
 
     /// `Some(true/false)` quand on sait répondre, `None` sinon.
     pub fn is_alive(&self, pid: u32, pid_domain: Option<&str>) -> Option<bool> {
-        let windows_pid = pid_domain.map(|d| d.starts_with("win32")).unwrap_or(cfg!(windows));
+        let windows_pid = pid_domain
+            .map(|d| d.starts_with("win32"))
+            .unwrap_or(cfg!(windows));
         if windows_pid {
             self.windows_pids.as_ref().map(|set| set.contains(&pid))
         } else if cfg!(unix) && !self.wsl {
@@ -72,7 +82,10 @@ mod tests {
 
     #[test]
     fn parses_tasklist_csv() {
-        assert_eq!(parse_tasklist_line(r#""claude.exe","23368","Console","1","120 000 K""#), Some(23368));
+        assert_eq!(
+            parse_tasklist_line(r#""claude.exe","23368","Console","1","120 000 K""#),
+            Some(23368)
+        );
         assert_eq!(parse_tasklist_line("garbage"), None);
     }
 }
