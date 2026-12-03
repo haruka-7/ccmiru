@@ -58,6 +58,10 @@ jobs:
     needs: [build-linux, build-windows]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
       - uses: actions/download-artifact@v4
         with:
           name: ccmiru_linux
@@ -73,14 +77,41 @@ jobs:
           chmod +x dist/ccmiru-*
           cd dist && sha256sum ccmiru-* > SHA256SUMS
 
+      - name: Build release notes from the changelog
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          awk -v ver="$VERSION" '
+            index($0, "## [" ver "]") == 1 { inside = 1; next }
+            inside && (/^## \[/ || /^\[[^]]+\]:/) { exit }
+            inside { print }
+          ' CHANGELOG.md | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' > notes.md
+
+          if [ ! -s notes.md ]; then
+            echo "No $VERSION section in CHANGELOG.md; falling back to generated notes."
+            echo "GENERATE_NOTES=1" >> "$GITHUB_ENV"
+            exit 0
+          fi
+
+          PREVIOUS=$(git describe --tags --abbrev=0 "${VERSION}^" 2>/dev/null || true)
+          if [ -n "$PREVIOUS" ]; then
+            printf '\n**Full Changelog**: https://github.com/%s/compare/%s...%s\n' \
+              "$GITHUB_REPOSITORY" "$PREVIOUS" "$VERSION" >> notes.md
+          fi
+
       - name: Create or update release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          NOTES=(--notes-file notes.md)
+          if [ "${GENERATE_NOTES:-0}" = "1" ]; then
+            NOTES=(--generate-notes)
+          fi
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" "${NOTES[@]}"
           else
-            gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+            gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" "${NOTES[@]}" --verify-tag
           fi
 
   publish-crate:
