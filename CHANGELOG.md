@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-03
+
 ### Changed
 
 - Repository migrated from Codeberg to GitHub; CI ported from Forgejo to GitHub Actions.
@@ -23,5 +25,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Options `--claude-dir`, `--all`, `--no-oauth`, `--tick`, `--dump` and `--frame`.
 - CI pipelines: checks on every push, and Linux and Windows x86_64 binaries attached to each release.
 
-[Unreleased]: https://github.com/haruka-7/ccmiru/compare/0.1.0...main
+[Unreleased]: https://github.com/haruka-7/ccmiru/compare/0.1.1...main
+[0.1.1]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.1
 [0.1.0]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.0
