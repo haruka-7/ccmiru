@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-03
+
 ### Added
 
 - First version of ccmiru.
@@ -17,4 +19,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Options `--claude-dir`, `--all`, `--no-oauth`, `--tick`, `--dump` and `--frame`.
 - Codeberg pipelines: checks on every push, and Linux and Windows x86_64 binaries attached to each release.
 
-[Unreleased]: https://codeberg.org/haruka/ccmiru/commits/branch/main
+[Unreleased]: https://codeberg.org/haruka/ccmiru/compare/0.1.0...main
+[0.1.0]: https://codeberg.org/haruka/ccmiru/releases/tag/0.1.0
