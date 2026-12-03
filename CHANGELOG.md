@@ -6,9 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-04
+
+### Added
+
+- GitHub wiki documentation: installation, usage, data sources, usage limits, development and troubleshooting.
+- `SECURITY.md` with a security policy and private vulnerability reporting.
+- Release notes are now extracted from the matching `CHANGELOG.md` section.
+
 ### Changed
 
 - The whole interface is now in English: status labels, help screen, footer, error messages, `--help`, `--dump` and `--frame`.
+- Screenshots and the demo GIF regenerated with the English interface.
 
 ## [0.1.1] - 2026-12-03
 
@@ -29,6 +38,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Options `--claude-dir`, `--all`, `--no-oauth`, `--tick`, `--dump` and `--frame`.
 - CI pipelines: checks on every push, and Linux and Windows x86_64 binaries attached to each release.
 
-[Unreleased]: https://github.com/haruka-7/ccmiru/compare/0.1.1...main
+[Unreleased]: https://github.com/haruka-7/ccmiru/compare/0.1.2...main
+[0.1.2]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.2
 [0.1.1]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.1
 [0.1.0]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.0
