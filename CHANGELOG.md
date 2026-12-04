@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-04
+
+### Fixed
+
+- A task list finished in the previous turn no longer shows as complete when the session starts a new request; the card waits for the new list.
+
 ## [0.1.4] - 2026-12-04
 
 ### Added
@@ -53,7 +59,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Options `--claude-dir`, `--all`, `--no-oauth`, `--tick`, `--dump` and `--frame`.
 - CI pipelines: checks on every push, and Linux and Windows x86_64 binaries attached to each release.
 
-[Unreleased]: https://github.com/haruka-7/ccmiru/compare/0.1.4...main
+[Unreleased]: https://github.com/haruka-7/ccmiru/compare/0.1.5...main
+[0.1.5]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.5
 [0.1.4]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.4
 [0.1.3]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.3
 [0.1.2]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.2

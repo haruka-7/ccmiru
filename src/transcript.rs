@@ -256,6 +256,10 @@ impl Transcript {
         if t.is_empty() || t.starts_with('<') {
             return;
         }
+        // Une nouvelle demande ouvre un nouveau tour : le plan terminé du tour précédent n'est plus d'actualité.
+        if !self.tasks.is_empty() && self.tasks.completed() == self.tasks.steps.len() {
+            self.tasks = TaskList::default();
+        }
         self.push(ts, FeedKind::Prompt, "›", one_line(t, 400));
     }
 }
@@ -332,6 +336,29 @@ mod tests {
     use super::*;
     use serde_json::json;
     use std::io::Write;
+
+    #[test]
+    fn new_prompt_clears_finished_plan() {
+        let mut t = Transcript::new(PathBuf::from("unused"));
+        let plan = |input: Value| {
+            json!({"type":"assistant","message":{"content":[
+            {"type":"tool_use","id":"t","name":"mcp__ccd_turn__update_plan","input":input}]}})
+        };
+        t.ingest(&plan(json!({"items":[{"content":"a","status":"in_progress"},{"content":"b","status":"pending"}]})));
+        t.ingest(&json!({"type":"user","message":{"content":"tweak"}}));
+        assert_eq!(
+            t.tasks.steps.len(),
+            2,
+            "an unfinished plan survives a new prompt"
+        );
+        t.ingest(&plan(json!({"done":[1,2]})));
+        assert_eq!(t.tasks.completed(), 2);
+        t.ingest(&json!({"type":"user","message":{"content":"next request"}}));
+        assert!(
+            t.tasks.is_empty(),
+            "a finished plan is dropped when a new request starts"
+        );
+    }
 
     fn tmp_file(name: &str) -> PathBuf {
         let p =
