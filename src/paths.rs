@@ -95,6 +95,22 @@ pub fn find_transcript(claude_dir: &Path, session_id: &str, cwd: &str) -> Option
     dirs.iter().map(|d| d.join(&file)).find(|p| p.is_file())
 }
 
+/// Chemin utilisable localement pour le dossier de travail d'une session.
+/// Sous WSL, `C:\dev\app` (session Windows) devient `/mnt/c/dev/app`.
+pub fn local_path(cwd: &str) -> PathBuf {
+    to_wsl_path(cwd, is_wsl())
+}
+
+fn to_wsl_path(cwd: &str, wsl: bool) -> PathBuf {
+    let b = cwd.as_bytes();
+    if wsl && b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':' {
+        let rest = cwd[2..].replace('\\', "/");
+        let drive = (b[0] as char).to_ascii_lowercase();
+        return PathBuf::from(format!("/mnt/{drive}/{}", rest.trim_start_matches('/')));
+    }
+    PathBuf::from(cwd)
+}
+
 /// Dossier des sous-agents d'une session : `<projet>/<sessionId>/subagents`.
 pub fn subagents_dir(transcript: &Path) -> PathBuf {
     transcript.with_extension("").join("subagents")
@@ -108,6 +124,22 @@ mod tests {
     fn slug_matches_claude_naming() {
         assert_eq!(project_slug(r"C:\dev\mon-app"), "C--dev-mon-app");
         assert_eq!(project_slug("/home/me/my.app"), "-home-me-my-app");
+    }
+
+    #[test]
+    fn windows_cwd_under_wsl() {
+        assert_eq!(
+            to_wsl_path(r"C:\dev\app\.claude\worktrees\x", true),
+            PathBuf::from("/mnt/c/dev/app/.claude/worktrees/x")
+        );
+        assert_eq!(
+            to_wsl_path(r"C:\dev\app", false),
+            PathBuf::from(r"C:\dev\app")
+        );
+        assert_eq!(
+            to_wsl_path("/home/me/app", true),
+            PathBuf::from("/home/me/app")
+        );
     }
 
     #[test]

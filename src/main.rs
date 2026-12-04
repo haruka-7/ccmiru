@@ -1,6 +1,7 @@
 mod app;
 mod fmt;
 mod paths;
+mod plan;
 mod procs;
 mod store;
 mod transcript;

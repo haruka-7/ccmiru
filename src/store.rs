@@ -1,6 +1,7 @@
 //! État des sessions en cours et de leurs sous-agents, reconstruit à chaque tick.
 
 use crate::paths;
+use crate::plan::{self, Ledger};
 use crate::procs::ProcChecker;
 use crate::transcript::Transcript;
 use serde::Deserialize;
@@ -100,6 +101,8 @@ pub struct SessionState {
     pub alive: Option<bool>,
     pub transcript: Option<Transcript>,
     pub agents: HashMap<String, AgentState>,
+    /// Registre superpowers du dossier de travail, s'il date de cette session.
+    pub ledger: Option<Ledger>,
 }
 
 impl SessionState {
@@ -109,6 +112,32 @@ impl SessionState {
             alive: None,
             transcript: None,
             agents: HashMap::new(),
+            ledger: None,
+        }
+    }
+
+    /// Relit `.superpowers/sdd/*/progress.md` quand il a changé. Un registre
+    /// antérieur au démarrage de la session appartient à un ancien plan : ignoré.
+    fn refresh_ledger(&mut self) {
+        if self.alive == Some(false) || self.info.cwd.is_empty() {
+            self.ledger = None;
+            return;
+        }
+        let cwd = paths::local_path(&self.info.cwd);
+        let started = self.info.started_at.and_then(|ms| {
+            SystemTime::UNIX_EPOCH.checked_add(Duration::from_millis(ms.max(0) as u64))
+        });
+        let found = plan::find_ledger(&cwd).filter(|(_, m)| started.is_none_or(|s| *m >= s));
+        let Some((path, mtime)) = found else {
+            self.ledger = None;
+            return;
+        };
+        let unchanged = self
+            .ledger
+            .as_ref()
+            .is_some_and(|l| l.path == path && l.mtime == Some(mtime));
+        if !unchanged {
+            self.ledger = plan::read_ledger(&path, &cwd);
         }
     }
 
@@ -273,6 +302,7 @@ impl Store {
                 t.poll();
             }
             s.refresh_agents();
+            s.refresh_ledger();
         }
     }
 

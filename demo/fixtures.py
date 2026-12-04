@@ -180,6 +180,14 @@ def build(root):
     ci = Session(root, dummy_pid(), "c3d4e5f6-demo-0003", "/home/demo/dev/rust-cli", "fix/ci-timeout", OPUS, 610_000,
                  "Fix the flaky CI job", "busy", started, 88_000)
     ci.tr.prompt(ago(600), "The integration job times out one run in five, find out why")
+    # Liste de tâches tenue par la session, comme l'outil update_plan de l'app desktop.
+    ci.tr.tool(ago(590), "mcp__ccd_turn__update_plan", items=[
+        {"content": "Collect timings of the last 20 CI runs", "status": "completed"},
+        {"content": "Find what slow runs have in common", "status": "in_progress"},
+        {"content": "Fix the reconnect test", "status": "pending"},
+        {"content": "Run the suite 50 times", "status": "pending"},
+        {"content": "Open the pull request", "status": "pending"},
+    ])
     ci.tr.tool(ago(500), "Bash", command="gh run list --workflow ci.yml --limit 20")
     ci.tr.tool(ago(150), "Agent", description="Compare slow and fast runs", subagent_type="Explore")
     ci.tr.tool(ago(140), "Agent", description="Bisect the slow test", subagent_type="general-purpose")
@@ -216,6 +224,7 @@ def live(seconds, pay, rev, ci, docs, up, cmp_, bis):
         (bis, ("tool", "Edit", {"file_path": "/home/demo/dev/rust-cli/src/net/tests.rs"})),
         (cmp_, ("text", "Slow runs all hit the 8.8.8.8 fallback resolver.")),
         (ci.tr, ("tool", "Read", {"file_path": "/home/demo/dev/rust-cli/src/net/resolver.rs"})),
+        (ci.tr, ("tool", "mcp__ccd_turn__update_plan", {"advance": True})),
         (up, ("text", "12 tests updated, all green.")),
         (pay.tr, ("tool", "Read", {"file_path": f"{src}/test/payment.test.ts"})),
         ("finish", (up, pay, "d4e5f6", "general-purpose", "Update payment tests")),
@@ -228,6 +237,7 @@ def live(seconds, pay, rev, ci, docs, up, cmp_, bis):
         (pay.tr, ("tool", "Edit", {"file_path": f"{src}/src/payment/retry.ts"})),
         (rev.tr, ("tool", "Bash", {"command": "cargo test cache::"})),
         (ci.tr, ("tool", "Edit", {"file_path": "/home/demo/dev/rust-cli/src/net/resolver.rs"})),
+        (ci.tr, ("tool", "mcp__ccd_turn__update_plan", {"advance": True})),
         (bis, ("text", "reconnect passes 50/50 runs with the mocked resolver.")),
         ("finish", (bis, ci, "33bb44", "general-purpose", "Bisect the slow test")),
         (rev.tr, ("text", "Test added and passing. PR #42 is ready.")),

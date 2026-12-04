@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Plan progress. Cards show the session's task list as `■■■□□ 3/5 ▶ current step`, rebuilt from the `update_plan` calls of the desktop app or `TodoWrite` in the CLI. The detail view lists every step.
+- When a session executes a [superpowers](https://github.com/obra/superpowers) plan, the detail view also shows each plan task from `.superpowers/sdd/<plan>/progress.md` in the working directory: pending, being implemented, in a fix round, or done with its review result.
+
 ## [0.1.3] - 2026-12-04
 
 ### Changed

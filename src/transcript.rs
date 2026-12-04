@@ -5,6 +5,7 @@
 //! et chaque champ absent est simplement ignoré.
 
 use crate::fmt::{one_line, short_path};
+use crate::plan::TaskList;
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 use std::collections::VecDeque;
@@ -49,6 +50,8 @@ pub struct Transcript {
     pub title: Option<String>,
     pub last_stop_reason: Option<String>,
     pub feed: VecDeque<FeedLine>,
+    /// Liste de tâches tenue par la session (update_plan, TodoWrite).
+    pub tasks: TaskList,
     last_message_id: Option<String>,
     pub error: Option<String>,
 }
@@ -70,6 +73,7 @@ impl Transcript {
             title: None,
             last_stop_reason: None,
             feed: VecDeque::new(),
+            tasks: TaskList::default(),
             last_message_id: None,
             error: None,
         }
@@ -212,7 +216,11 @@ impl Transcript {
                 }
                 "tool_use" => {
                     let name = item["name"].as_str().unwrap_or("?");
-                    let summary = tool_summary(name, &item["input"]);
+                    let mut summary = tool_summary(name, &item["input"]);
+                    if self.tasks.apply_tool(name, &item["input"]) && name.ends_with("update_plan")
+                    {
+                        summary = task_list_summary(&self.tasks);
+                    }
                     self.push(ts, FeedKind::Tool, tool_label(name), summary);
                 }
                 _ => {}
@@ -249,6 +257,15 @@ impl Transcript {
             return;
         }
         self.push(ts, FeedKind::Prompt, "›", one_line(t, 400));
+    }
+}
+
+/// « 3/7 ▶ étape en cours » pour la ligne d'activité d'un `update_plan`.
+fn task_list_summary(t: &TaskList) -> String {
+    let n = format!("{}/{}", t.completed(), t.steps.len());
+    match t.current() {
+        Some(s) => one_line(&format!("{n} ▶ {}", s.content), 300),
+        None => format!("{n} done"),
     }
 }
 

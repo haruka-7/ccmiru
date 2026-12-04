@@ -2,6 +2,7 @@
 
 use crate::app::{App, Row, View};
 use crate::fmt::{clock, hms, short_duration, since, tokens};
+use crate::plan::{StepStatus, TaskState};
 use crate::store::{AgentState, AgentStatus, SessionState};
 use crate::transcript::{FeedKind, FeedLine, Transcript};
 use crate::usage::Window;
@@ -19,6 +20,9 @@ const CARD_FEED_LINES: usize = 4;
 const CARD_AGENT_LINES: usize = 4;
 /// Largeur minimale d'une carte avant de passer à une colonne de moins.
 const CARD_MIN_WIDTH: u16 = 56;
+/// Au-delà de ce nombre d'étapes, la carte affiche seulement « 3/20 ».
+const PLAN_STRIP_MAX: usize = 12;
+const PLAN_CURRENT: Color = Color::Yellow;
 
 pub fn draw(f: &mut Frame, app: &mut App) {
     let [header, usage, body, footer] = Layout::vertical([
@@ -409,6 +413,9 @@ fn card(
         }
         None => lines.push(Line::from("transcript not found").fg(ORANGE)),
     }
+    if let Some(l) = plan_line(s) {
+        lines.push(l);
+    }
 
     // Sous-agents
     let agents = app.visible_agents(s);
@@ -469,6 +476,148 @@ fn card(
         BorderType::Rounded
     };
     (title, lines, border, border_type)
+}
+
+/// Avancement en une ligne : liste de tâches de la session, sinon registre superpowers.
+/// `■■■■□□□ 4/7 ▶ étape en cours`
+fn plan_line(s: &SessionState) -> Option<Line<'static>> {
+    let (statuses, current): (Vec<StepStatus>, Option<String>) = match s
+        .transcript
+        .as_ref()
+        .map(|t| &t.tasks)
+        .filter(|t| !t.is_empty())
+    {
+        Some(t) => (
+            t.steps.iter().map(|s| s.status).collect(),
+            t.current().map(|s| s.content.clone()),
+        ),
+        None => {
+            let l = s.ledger.as_ref().filter(|l| !l.tasks.is_empty())?;
+            (
+                l.tasks.iter().map(|t| ledger_step(&t.state)).collect(),
+                l.current().map(|t| format!("Task {}: {}", t.n, t.title)),
+            )
+        }
+    };
+    let done = statuses
+        .iter()
+        .filter(|s| **s == StepStatus::Completed)
+        .count();
+    let mut spans = Vec::new();
+    if statuses.len() <= PLAN_STRIP_MAX {
+        for st in &statuses {
+            spans.push(match st {
+                StepStatus::Completed => Span::styled("■", Style::new().fg(BUSY_GREEN)),
+                StepStatus::InProgress => Span::styled("■", Style::new().fg(PLAN_CURRENT)),
+                StepStatus::Pending => dim("□"),
+            });
+        }
+        spans.push(Span::raw(" "));
+    }
+    spans.push(dim(format!("{done}/{}", statuses.len())));
+    match current {
+        Some(c) => {
+            spans.push(Span::styled(" ▶ ", Style::new().fg(PLAN_CURRENT)));
+            spans.push(Span::raw(c));
+        }
+        None if done == statuses.len() => spans.push(dim(" ✓ plan done")),
+        None => {}
+    }
+    Some(Line::from(spans))
+}
+
+fn ledger_step(state: &TaskState) -> StepStatus {
+    match state {
+        TaskState::Pending => StepStatus::Pending,
+        TaskState::Running | TaskState::Fixing(_) => StepStatus::InProgress,
+        TaskState::Done => StepStatus::Completed,
+    }
+}
+
+fn step_icon(st: StepStatus) -> Span<'static> {
+    match st {
+        StepStatus::Completed => Span::styled("✓ ", Style::new().fg(BUSY_GREEN)),
+        StepStatus::InProgress => Span::styled("▶ ", Style::new().fg(PLAN_CURRENT)),
+        StepStatus::Pending => dim("· "),
+    }
+}
+
+/// Liste de tâches et registre superpowers dans le panneau de la session.
+fn plan_lines(s: &SessionState, lines: &mut Vec<Line<'static>>) {
+    let indent = || Span::raw(" ".repeat(LABEL_WIDTH));
+    if let Some(t) = s
+        .transcript
+        .as_ref()
+        .map(|t| &t.tasks)
+        .filter(|t| !t.is_empty())
+    {
+        lines.push(kv(
+            "Plan",
+            vec![dim(format!("{}/{} done", t.completed(), t.steps.len()))],
+        ));
+        for step in &t.steps {
+            let style = match step.status {
+                StepStatus::Completed => Style::new().dark_gray(),
+                StepStatus::InProgress => Style::new().bold(),
+                StepStatus::Pending => Style::new(),
+            };
+            lines.push(Line::from(vec![
+                indent(),
+                step_icon(step.status),
+                Span::styled(step.content.clone(), style),
+            ]));
+        }
+    }
+    let Some(l) = s.ledger.as_ref() else { return };
+    lines.push(kv(
+        "SDD plan",
+        vec![
+            Span::raw(l.plan_name.clone()),
+            dim(format!(" · {}/{} tasks done", l.done(), l.tasks.len())),
+        ],
+    ));
+    for t in &l.tasks {
+        let mut spans = vec![indent(), step_icon(ledger_step(&t.state))];
+        let title = if t.title.is_empty() {
+            format!("Task {}", t.n)
+        } else {
+            format!("{}. {}", t.n, t.title)
+        };
+        let title_style = match t.state {
+            TaskState::Done => Style::new().dark_gray(),
+            TaskState::Running | TaskState::Fixing(_) => Style::new().bold(),
+            TaskState::Pending => Style::new(),
+        };
+        spans.push(Span::styled(title, title_style));
+        match &t.state {
+            TaskState::Running => {
+                let who = t
+                    .implementer
+                    .as_ref()
+                    .and_then(|id| s.agents.get(id))
+                    .map(|a| format!(" · {}", short_duration(a.age())))
+                    .unwrap_or_default();
+                spans.push(Span::styled(
+                    format!("  implementing{who}"),
+                    Style::new().fg(PLAN_CURRENT),
+                ));
+            }
+            TaskState::Fixing(round) => spans.push(Span::styled(
+                format!("  fix round {round}"),
+                Style::new().fg(ORANGE),
+            )),
+            TaskState::Done => {
+                if let Some(r) = &t.result {
+                    spans.push(dim(format!("  {r}")));
+                }
+            }
+            TaskState::Pending => {}
+        }
+        if t.deferred > 0 {
+            spans.push(dim(format!(" · {} deferred", t.deferred)));
+        }
+        lines.push(Line::from(spans));
+    }
 }
 
 // ── Vue détaillée d'une session ─────────────────────────────────────────
@@ -611,6 +760,7 @@ fn draw_detail(f: &mut Frame, app: &App, area: Rect) {
                         ))],
                     ));
                 }
+                plan_lines(s, &mut lines);
                 transcript = s.transcript.as_ref();
             }
         }

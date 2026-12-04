@@ -14,9 +14,10 @@ Everything is read locally, read-only, and refreshed every second. There is no h
 - **One card per active session**, laid out in a grid that adapts to the terminal width. A session is active if it is working, if one of its subagents is running, or if it changed in the last 10 minutes. The `t` key shows every open session. Each card contains:
   - the status (`working`, `idle`, `stopped`), the project, the git branch and the model;
   - context usage, output tokens and last activity;
+  - the progress of its task list, when the session keeps one: `■■■□□ 3/5 ▶ current step`;
   - its subagents (● running, ◌ idle for more than 2 min, ○ finished), up to 4;
   - its last 4 lines of activity, most recent first.
-- **Detail view** (`Enter` on a card): the session and its subagents on the left, and the details and full activity of the selected item on the right (messages, tool calls, errors, prompts).
+- **Detail view** (`Enter` on a card): the session and its subagents on the left, and the details and full activity of the selected item on the right (messages, tool calls, errors, prompts). For a session, the details include its whole task list and, when it runs a [superpowers](https://github.com/obra/superpowers) plan, the state of each plan task.
 
 Finished subagents stay visible for 15 minutes; the `a` key shows all of them.
 
@@ -85,6 +86,7 @@ cargo install --path .
 | `projects/<project>/<session>.jsonl` | transcript: model, tokens, branch, activity |
 | `projects/<project>/<session>/subagents/agent-<id>.meta.json` | subagent type, description and completion |
 | `projects/<project>/<session>/subagents/agent-<id>.jsonl` | subagent activity |
+| `<working directory>/.superpowers/sdd/<plan>/progress.md` | superpowers plan execution ledger, if any |
 
 Transcripts are read incrementally: only the bytes added since the last pass are read again. Since the format is undocumented, any unknown or missing field is ignored.
 
