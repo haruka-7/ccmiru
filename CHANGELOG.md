@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- A session whose turn is over but which still runs a command or an agent in the background (`run_in_background`, a command moved to the background at its timeout, an async agent) shows `background` instead of `idle`, and stays in the grid until the task ends. Tasks started before the session's process (re)started are ignored.
+- `wrap_up` checks off the whole task list, as the desktop app does: a turn closed with steps still pending no longer shows as unfinished (`1/4`).
+
 ## [0.1.5] - 2026-12-04
 
 ### Fixed

@@ -11,8 +11,8 @@ Everything is read locally, read-only, and refreshed every second. There is no h
 ## What it shows
 
 - **5-hour and 7-day usage** (Pro / Max plans): coloured gauges and reset time.
-- **One card per active session**, laid out in a grid that adapts to the terminal width. A session is active if it is working, if one of its subagents is running, or if it changed in the last 10 minutes. The `t` key shows every open session. Each card contains:
-  - the status (`working`, `idle`, `stopped`), the project, the git branch and the model;
+- **One card per active session**, laid out in a grid that adapts to the terminal width. A session is active if it is working, if one of its subagents or background tasks is running, or if it changed in the last 10 minutes. The `t` key shows every open session. Each card contains:
+  - the status (`working`, `background` when the turn is over but a command or agent it started still runs in the background, `idle`, `stopped`), the project, the git branch and the model;
   - context usage, output tokens and last activity;
   - the progress of its task list, when the session keeps one: `■■■□□ 3/5 ▶ current step`;
   - its subagents (● running, ◌ idle for more than 2 min, ○ finished), up to 4;

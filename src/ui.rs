@@ -185,8 +185,12 @@ fn session_status(s: &SessionState) -> (String, Color) {
     if s.alive == Some(false) {
         return ("stopped".into(), Color::DarkGray);
     }
+    let bg = s.background_tasks();
     match s.info.status.as_deref() {
         Some("busy") => ("working".into(), Color::Green),
+        // Tour terminé, mais une commande ou un agent tourne encore en arrière-plan.
+        Some("idle") if bg == 1 => ("background".into(), Color::Cyan),
+        Some("idle") if bg > 1 => (format!("background ×{bg}"), Color::Cyan),
         Some("idle") => ("idle".into(), Color::Gray),
         Some(other) => (other.to_string(), Color::Yellow),
         None => ("?".into(), Color::DarkGray),
@@ -900,7 +904,10 @@ fn draw_help(f: &mut Frame) {
             Span::raw("○").dark_gray(),
             Span::raw(" done"),
         ]),
-        Line::from("  Active = working, active agent, or activity < 10 min").dark_gray(),
+        Line::from("  background = turn over, a command or agent still runs in the background")
+            .dark_gray(),
+        Line::from("  Active = working, active agent or background task, or activity < 10 min")
+            .dark_gray(),
     ];
     f.render_widget(Clear, rect);
     f.render_widget(

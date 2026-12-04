@@ -154,6 +154,23 @@ impl SessionState {
         self.alive != Some(false) && self.info.status.as_deref() == Some("busy")
     }
 
+    /// Tâches en arrière-plan encore en cours (commande, agent async). Celles
+    /// lancées avant le démarrage du processus actuel sont mortes avec l'ancien.
+    pub fn background_tasks(&self) -> usize {
+        if self.alive == Some(false) {
+            return 0;
+        }
+        let Some(t) = &self.transcript else { return 0 };
+        let started = self.info.started_at;
+        t.background
+            .values()
+            .filter(|ts| match (ts, started) {
+                (Some(ts), Some(ms)) => ts.timestamp_millis() >= ms,
+                _ => true,
+            })
+            .count()
+    }
+
     /// Dernière activité connue : écriture de la transcription ou mise à jour du statut.
     pub fn last_activity(&self) -> Option<SystemTime> {
         let t = self.transcript.as_ref().and_then(|t| t.mtime);
@@ -163,7 +180,7 @@ impl SessionState {
         t.max(s)
     }
 
-    /// Session ouverte qui travaille, a un agent en cours ou a bougé récemment.
+    /// Session ouverte qui travaille, a un agent ou une tâche de fond en cours, ou a bougé récemment.
     pub fn is_active(&self) -> bool {
         if self.alive == Some(false) {
             return false;
@@ -172,7 +189,7 @@ impl SessionState {
             .last_activity()
             .map(|t| crate::fmt::since(t) < ACTIVE_WINDOW)
             .unwrap_or(false);
-        self.is_busy() || self.running_agents() > 0 || recent
+        self.is_busy() || self.running_agents() > 0 || self.background_tasks() > 0 || recent
     }
 
     pub fn running_agents(&self) -> usize {

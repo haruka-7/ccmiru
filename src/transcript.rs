@@ -8,7 +8,7 @@ use crate::fmt::{one_line, short_path};
 use crate::plan::TaskList;
 use chrono::{DateTime, Utc};
 use serde_json::Value;
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::PathBuf;
@@ -52,6 +52,9 @@ pub struct Transcript {
     pub feed: VecDeque<FeedLine>,
     /// Liste de tâches tenue par la session (update_plan, TodoWrite).
     pub tasks: TaskList,
+    /// Tâches lancées en arrière-plan (commande Bash, agent async) sans
+    /// notification de fin : identifiant -> heure de lancement.
+    pub background: BTreeMap<String, Option<DateTime<Utc>>>,
     last_message_id: Option<String>,
     pub error: Option<String>,
 }
@@ -74,6 +77,7 @@ impl Transcript {
             last_stop_reason: None,
             feed: VecDeque::new(),
             tasks: TaskList::default(),
+            background: BTreeMap::new(),
             last_message_id: None,
             error: None,
         }
@@ -167,7 +171,16 @@ impl Transcript {
         }
         match v["type"].as_str().unwrap_or("") {
             "assistant" => self.ingest_assistant(v, ts),
-            "user" => self.ingest_user(v, ts),
+            "user" => {
+                self.track_background(v, ts);
+                self.ingest_user(v, ts);
+            }
+            // Une notification arrive d'abord dans la file d'attente de la session.
+            "queue-operation" => {
+                if let Some(c) = v["content"].as_str() {
+                    self.end_background(c);
+                }
+            }
             "custom-title" => {
                 if let Some(t) = v["customTitle"].as_str() {
                     self.title = Some(t.to_string());
@@ -228,6 +241,55 @@ impl Transcript {
         }
     }
 
+    /// Lancement et fin des tâches en arrière-plan, lus dans les messages `user`.
+    fn track_background(&mut self, v: &Value, ts: Option<DateTime<Utc>>) {
+        let r = &v["toolUseResult"];
+        // Commande lancée avec run_in_background, ou déplacée en arrière-plan à son délai.
+        if let Some(id) = r["backgroundTaskId"].as_str() {
+            self.background.insert(id.to_string(), ts);
+        }
+        if r["status"].as_str() == Some("async_launched") {
+            if let Some(id) = r["agentId"].as_str() {
+                self.background.insert(id.to_string(), ts);
+            }
+        }
+        // Résultat de TaskStop.
+        if let Some(id) = r["task_id"].as_str() {
+            if r["message"]
+                .as_str()
+                .is_some_and(|m| m.starts_with("Successfully stopped"))
+            {
+                self.background.remove(id);
+            }
+        }
+        match &v["message"]["content"] {
+            Value::String(s) => self.end_background(s),
+            Value::Array(items) => {
+                for item in items {
+                    if let Some(t) = item["text"].as_str() {
+                        self.end_background(t);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// `<task-notification>` : la tâche s'est terminée (completed, failed, killed…).
+    fn end_background(&mut self, s: &str) {
+        if self.background.is_empty() {
+            return;
+        }
+        for block in s.split("<task-notification>").skip(1) {
+            let Some(id) = between(block, "<task-id>", "</task-id>") else {
+                continue;
+            };
+            if between(block, "<status>", "</status>") != Some("running") {
+                self.background.remove(id.trim());
+            }
+        }
+    }
+
     fn ingest_user(&mut self, v: &Value, ts: Option<DateTime<Utc>>) {
         if v["isMeta"].as_bool() == Some(true) {
             return;
@@ -262,6 +324,12 @@ impl Transcript {
         }
         self.push(ts, FeedKind::Prompt, "›", one_line(t, 400));
     }
+}
+
+fn between<'a>(s: &'a str, open: &str, close: &str) -> Option<&'a str> {
+    let start = s.find(open)? + open.len();
+    let len = s[start..].find(close)?;
+    Some(&s[start..start + len])
 }
 
 /// « 3/7 ▶ étape en cours » pour la ligne d'activité d'un `update_plan`.
@@ -414,6 +482,46 @@ mod tests {
         assert_eq!(t.feed.len(), 1);
         assert_eq!(t.feed[0].kind, FeedKind::Error);
         assert_eq!(t.feed[0].text, "Exit code 1 boom");
+    }
+
+    #[test]
+    fn tracks_background_tasks() {
+        let mut t = Transcript::new(PathBuf::from("unused"));
+        let launched = |r: Value| {
+            json!({"type":"user","timestamp":"2026-12-04T15:33:30Z","toolUseResult":r,
+            "message":{"content":[{"type":"tool_result","content":"moved to the background"}]}})
+        };
+        t.ingest(&launched(
+            json!({"stdout":"","backgroundTaskId":"b7wu3s24q","timedOutAfterMs":600000}),
+        ));
+        t.ingest(&launched(
+            json!({"status":"async_launched","agentId":"a0d46f644d8287ff7","isAsync":true}),
+        ));
+        t.ingest(&launched(json!({"backgroundTaskId":"bmjer621g"})));
+        assert_eq!(t.background.len(), 3);
+        assert!(t.background["b7wu3s24q"].is_some(), "launch time is kept");
+
+        let note = |id: &str, status: &str| {
+            format!(
+                "<task-notification>
+<task-id>{id}</task-id>
+<status>{status}</status>
+<summary>x</summary>
+</task-notification>"
+            )
+        };
+        t.ingest(&json!({"type":"queue-operation","operation":"enqueue","content":note("b7wu3s24q","completed")}));
+        assert!(!t.background.contains_key("b7wu3s24q"));
+        t.ingest(&json!({"type":"user","message":{"content":note("a0d46f644d8287ff7","running")}}));
+        assert!(
+            t.background.contains_key("a0d46f644d8287ff7"),
+            "a running status does not end it"
+        );
+        t.ingest(&json!({"type":"user","message":{"content":note("a0d46f644d8287ff7","failed")}}));
+        t.ingest(&json!({"type":"user","toolUseResult":{"message":"Successfully stopped task: bmjer621g (ls)","task_id":"bmjer621g"},
+            "message":{"content":[{"type":"tool_result","content":"ok"}]}}));
+        assert!(t.background.is_empty());
+        assert!(t.feed.is_empty(), "notifications are not shown as prompts");
     }
 
     #[test]

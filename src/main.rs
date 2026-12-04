@@ -244,7 +244,11 @@ fn dump(app: &mut App) {
     println!();
 
     for s in app.sorted_sessions() {
-        let status = s.info.status.clone().unwrap_or_else(|| "?".into());
+        let mut status = s.info.status.clone().unwrap_or_else(|| "?".into());
+        match s.background_tasks() {
+            0 => {}
+            n => status.push_str(&format!(" · {n} background")),
+        }
         let alive = match s.alive {
             Some(true) => "alive",
             Some(false) => "gone",

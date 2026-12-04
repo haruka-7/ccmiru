@@ -3,7 +3,7 @@
 //!
 //! La liste de tâches est reconstruite en rejouant, dans l'ordre de la
 //! transcription, les appels aux outils qui la tiennent : `update_plan` (app
-//! desktop), `wrap_up` qui coche l'étape en cours, et `TodoWrite` (CLI).
+//! desktop), `wrap_up` qui clôt le tour et coche toute la liste, et `TodoWrite` (CLI).
 
 use serde_json::Value;
 use std::fs;
@@ -50,10 +50,9 @@ impl TaskList {
             self.update_plan(input);
             true
         } else if name.ends_with("__wrap_up") && name.contains("ccd_turn") {
+            // L'app coche toute la liste à la clôture du tour, étapes restantes comprises.
             for s in &mut self.steps {
-                if s.status == StepStatus::InProgress {
-                    s.status = StepStatus::Completed;
-                }
+                s.status = StepStatus::Completed;
             }
             true
         } else {
@@ -369,7 +368,7 @@ mod tests {
         assert_eq!(l.current().unwrap().content, "Ship");
         assert_eq!(l.completed(), 2);
         l.apply_tool("mcp__ccd_turn__wrap_up", &json!({"recap": "ok"}));
-        assert_eq!(steps(&l), [Completed, Completed, Pending, Completed]);
+        assert_eq!(steps(&l), [Completed, Completed, Completed, Completed]);
         assert!(!l.apply_tool("Bash", &json!({"command": "ls"})));
     }
 
