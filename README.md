@@ -15,7 +15,7 @@ Everything is read locally, read-only, and refreshed every second. There is no h
   - the status (`working`, `idle`, `stopped`), the project, the git branch and the model;
   - context usage, output tokens and last activity;
   - its subagents (● running, ◌ idle for more than 2 min, ○ finished), up to 4;
-  - its last 4 lines of activity.
+  - its last 4 lines of activity, most recent first.
 - **Detail view** (`Enter` on a card): the session and its subagents on the left, and the details and full activity of the selected item on the right (messages, tool calls, errors, prompts).
 
 Finished subagents stay visible for 15 minutes; the `a` key shows all of them.
@@ -70,7 +70,7 @@ cargo install --path .
 | Grid | `Enter` | open the detail view |
 | Grid | `t` | active sessions or all open sessions |
 | Detail | `↑` `↓` / `k` `j` | main session or subagent |
-| Detail | `PgUp` / `PgDn` / `End` | scroll up, scroll down, follow activity |
+| Detail | `PgUp` / `PgDn` / `Home` | scroll up, scroll down, back to the latest activity |
 | Detail | `Esc` / `Backspace` / `←` | back to the grid |
 | Anywhere | `a` | show or hide finished agents |
 | Anywhere | `r` | refresh now |

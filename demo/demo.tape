@@ -25,7 +25,7 @@ Enter
 Sleep 4s
 Screenshot assets/screenshot.png
 
-Down
+Right
 Sleep 1.5s
 Enter
 Sleep 3s
@@ -35,7 +35,9 @@ Down
 Sleep 2.5s
 Escape
 Sleep 1.5s
-Right
+Down
+Sleep 1.2s
+Left
 Sleep 1.2s
 Up
 Sleep 4s

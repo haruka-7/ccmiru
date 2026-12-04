@@ -82,6 +82,7 @@ impl App {
         v.sort_by_key(|s| {
             (
                 s.alive == Some(false),
+                !s.is_busy(),
                 s.info.started_at.unwrap_or(i64::MAX),
                 s.info.session_id.clone(),
             )

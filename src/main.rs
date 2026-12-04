@@ -175,9 +175,9 @@ fn handle_key(app: &mut App, k: KeyEvent) -> bool {
                 KeyCode::Esc | KeyCode::Backspace | KeyCode::Left => app.close_focus(),
                 KeyCode::Down | KeyCode::Char('j') => app.move_selection(1),
                 KeyCode::Up | KeyCode::Char('k') => app.move_selection(-1),
-                KeyCode::PageUp => app.scroll_feed(10),
-                KeyCode::PageDown => app.scroll_feed(-10),
-                KeyCode::End => app.feed_offset = 0,
+                KeyCode::PageUp => app.scroll_feed(-10),
+                KeyCode::PageDown => app.scroll_feed(10),
+                KeyCode::Home | KeyCode::End => app.feed_offset = 0,
                 _ => {}
             },
         },
@@ -260,15 +260,7 @@ fn dump(app: &mut App) {
                     fmt::tokens(t.out_tokens),
                     t.git_branch.as_deref().unwrap_or("—")
                 );
-                for l in t
-                    .feed
-                    .iter()
-                    .rev()
-                    .take(4)
-                    .collect::<Vec<_>>()
-                    .into_iter()
-                    .rev()
-                {
+                for l in t.feed.iter().rev().take(4) {
                     let label = if l.label.is_empty() {
                         String::new()
                     } else {

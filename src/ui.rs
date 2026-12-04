@@ -12,6 +12,7 @@ use ratatui::widgets::{
 };
 
 const ORANGE: Color = Color::Rgb(255, 150, 40);
+const BUSY_GREEN: Color = Color::Rgb(110, 230, 110);
 const LABEL_WIDTH: usize = 10;
 /// Contenu d'une carte de session.
 const CARD_FEED_LINES: usize = 4;
@@ -307,7 +308,7 @@ fn draw_grid(f: &mut Frame, app: &mut App, area: Rect) {
     let card_width = area.width / cols as u16;
     let inner_width = card_width.saturating_sub(2) as usize;
 
-    let cards: Vec<(Line<'static>, Vec<Line<'static>>, Style)> = sids
+    let cards: Vec<_> = sids
         .iter()
         .enumerate()
         .map(|(i, sid)| card(app, &app.store.sessions[sid], inner_width, i == sel))
@@ -336,7 +337,7 @@ fn draw_grid(f: &mut Frame, app: &mut App, area: Rect) {
             break;
         }
         last_drawn = r;
-        for (c, (title, lines, border)) in chunk.iter().enumerate() {
+        for (c, (title, lines, border, border_type)) in chunk.iter().enumerate() {
             let x = area.x + c as u16 * card_width;
             let w = if c == cols - 1 {
                 area.right() - x
@@ -345,7 +346,7 @@ fn draw_grid(f: &mut Frame, app: &mut App, area: Rect) {
             };
             let rect = Rect::new(x, y, w, h);
             let block = Block::bordered()
-                .border_type(BorderType::Rounded)
+                .border_type(*border_type)
                 .border_style(*border)
                 .title(title.clone());
             f.render_widget(Paragraph::new(lines.clone()).block(block), rect);
@@ -364,20 +365,29 @@ fn draw_grid(f: &mut Frame, app: &mut App, area: Rect) {
     }
 }
 
-/// Titre, lignes et style de bordure d'une carte de session.
+/// Titre, lignes, style et type de bordure d'une carte de session.
 fn card(
     app: &App,
     s: &SessionState,
     width: usize,
     selected: bool,
-) -> (Line<'static>, Vec<Line<'static>>, Style) {
+) -> (Line<'static>, Vec<Line<'static>>, Style, BorderType) {
     let (status, color) = session_status(s);
     let busy = s.is_busy();
     let mut lines: Vec<Line<'static>> = Vec::new();
 
     // Ligne 1 : statut · projet · branche · modèle
     let t = s.transcript.as_ref();
-    let mut l1 = vec![Span::styled(status, Style::new().fg(color).bold())];
+    let badge = if busy {
+        // Vert vif en RVB : le vert ANSI vire au bleu-vert dans certains thèmes.
+        Span::styled(
+            format!("● {}", status.to_uppercase()),
+            Style::new().fg(BUSY_GREEN).bold(),
+        )
+    } else {
+        Span::styled(status, Style::new().fg(color).bold())
+    };
+    let mut l1 = vec![badge];
     l1.push(dim(format!(" · {}", crate::fmt::base_name(&s.info.cwd))));
     if let Some(b) = t.and_then(|t| t.git_branch.clone()) {
         l1.push(dim(format!(" · {b}")));
@@ -429,7 +439,7 @@ fn card(
     if let Some(t) = t.filter(|t| !t.feed.is_empty()) {
         lines.push(Line::from(dim("─".repeat(width))));
         let start = t.feed.len().saturating_sub(CARD_FEED_LINES);
-        lines.extend(t.feed.range(start..).map(feed_line));
+        lines.extend(t.feed.range(start..).rev().map(feed_line));
     }
 
     let icon_color = if busy { Color::Cyan } else { Color::DarkGray };
@@ -453,7 +463,12 @@ fn card(
     } else {
         Style::new().dark_gray()
     };
-    (title, lines, border)
+    let border_type = if busy {
+        BorderType::Thick
+    } else {
+        BorderType::Rounded
+    };
+    (title, lines, border, border_type)
 }
 
 // ── Vue détaillée d'une session ─────────────────────────────────────────
@@ -643,7 +658,7 @@ fn draw_feed(f: &mut Frame, app: &App, t: Option<&Transcript>, area: Rect) {
     let end = total - offset;
     let start = end.saturating_sub(visible);
     let lines: Vec<Line> = t
-        .map(|t| t.feed.range(start..end).map(feed_line).collect())
+        .map(|t| t.feed.range(start..end).rev().map(feed_line).collect())
         .unwrap_or_default();
     let title = if offset > 0 {
         format!(" Activity · ↑ {offset} line(s) ")
@@ -716,7 +731,7 @@ fn draw_help(f: &mut Frame) {
         Line::from(""),
         Line::from(" Session detail").bold(),
         Line::from("  ↑ ↓ / k j           main session or subagent"),
-        Line::from("  PgUp / PgDn / End   scroll up, scroll down, follow activity"),
+        Line::from("  PgUp / PgDn / Home  scroll up, scroll down, back to latest"),
         Line::from("  Esc / Backspace     back to the grid"),
         Line::from(""),
         Line::from(" Anywhere").bold(),
