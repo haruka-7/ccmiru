@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-04
+
 ### Added
 
 - Plan progress. Cards show the session's task list as `■■■□□ 3/5 ▶ current step`, rebuilt from the `update_plan` calls of the desktop app or `TodoWrite` in the CLI. The detail view lists every step.
@@ -51,7 +53,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Options `--claude-dir`, `--all`, `--no-oauth`, `--tick`, `--dump` and `--frame`.
 - CI pipelines: checks on every push, and Linux and Windows x86_64 binaries attached to each release.
 
-[Unreleased]: https://github.com/haruka-7/ccmiru/compare/0.1.3...main
+[Unreleased]: https://github.com/haruka-7/ccmiru/compare/0.1.4...main
+[0.1.4]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.4
 [0.1.3]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.3
 [0.1.2]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.2
 [0.1.1]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.1
