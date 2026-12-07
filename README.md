@@ -25,7 +25,19 @@ Finished subagents stay visible for 15 minutes; the `a` key shows all of them.
 
 ## Installation
 
-Prebuilt Linux and Windows x86_64 binaries are attached to each [release](https://github.com/haruka-7/ccmiru/releases), with a `SHA256SUMS` file.
+On Linux and macOS (x86_64 and ARM):
+
+```sh
+curl --proto =https --tlsv1.2 -LsSf https://github.com/haruka-7/ccmiru/releases/latest/download/ccmiru-installer.sh | sh
+```
+
+On Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/haruka-7/ccmiru/releases/latest/download/ccmiru-installer.ps1 | iex"
+```
+
+The installers put `ccmiru` in `~/.local/bin` (or `$XDG_BIN_HOME` when set) and add it to your `PATH` if needed. The archives and their checksums are also attached to each [release](https://github.com/haruka-7/ccmiru/releases).
 
 With Rust 1.82 or newer, from [crates.io](https://crates.io/crates/ccmiru):
 
@@ -147,6 +159,12 @@ vhs demo/demo.tape
 | `usage.rs` | 5-hour / 7-day limits |
 | `app.rs` | selection, sorting, navigation |
 | `ui.rs` | ratatui rendering |
+
+## Support
+
+ccmiru is free and developed in my spare time. If it is useful to you and you would like to support its development, you can buy me a coffee on Ko-fi:
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/haruka7)
 
 ## License
 

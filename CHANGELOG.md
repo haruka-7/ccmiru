@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Prebuilt binaries for macOS (Intel and Apple Silicon) and Linux ARM64, and one-line installers for Linux/macOS (`curl … | sh`) and Windows (PowerShell). Releases are now built with [dist](https://github.com/axodotdev/cargo-dist).
+
 ### Fixed
 
 - A session whose turn is over but which still runs a command or an agent in the background (`run_in_background`, a command moved to the background at its timeout, an async agent) shows `background` instead of `idle`, and stays in the grid until the task ends. Tasks started before the session's process (re)started are ignored.
