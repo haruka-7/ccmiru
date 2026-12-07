@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-07
+
 ### Added
 
 - Prebuilt binaries for macOS (Intel and Apple Silicon) and Linux ARM64, and one-line installers for Linux/macOS (`curl … | sh`) and Windows (PowerShell). Releases are now built with [dist](https://github.com/axodotdev/cargo-dist).
@@ -68,7 +70,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Options `--claude-dir`, `--all`, `--no-oauth`, `--tick`, `--dump` and `--frame`.
 - CI pipelines: checks on every push, and Linux and Windows x86_64 binaries attached to each release.
 
-[Unreleased]: https://github.com/haruka-7/ccmiru/compare/0.1.5...main
+[Unreleased]: https://github.com/haruka-7/ccmiru/compare/0.1.6...main
+[0.1.6]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.6
 [0.1.5]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.5
 [0.1.4]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.4
 [0.1.3]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.3
