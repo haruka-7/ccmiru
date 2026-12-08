@@ -20,3 +20,21 @@ jobs:
       - run: cargo clippy --locked -- -D warnings
       - run: cargo check --locked
       - run: cargo test --locked
+
+  installers:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v5
+
+      - if: runner.os != 'Windows'
+        run: sh install/test-installer.sh
+
+      - if: runner.os == 'Linux'
+        run: shellcheck --severity=warning install/*.sh
+
+      - if: runner.os == 'Windows'
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File install/test-installer.ps1

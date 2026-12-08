@@ -37,7 +37,7 @@ On Windows:
 powershell -ExecutionPolicy Bypass -c "irm https://github.com/haruka-7/ccmiru/releases/latest/download/ccmiru-installer.ps1 | iex"
 ```
 
-The installers put `ccmiru` in `~/.local/bin` (or `$XDG_BIN_HOME` when set) and add it to your `PATH` if needed. The archives and their checksums are also attached to each [release](https://github.com/haruka-7/ccmiru/releases).
+The scripts (in [`install/`](install)) download the archive for your platform, check its SHA-256 checksum and install `ccmiru` in `$XDG_BIN_HOME`, `$XDG_DATA_HOME/../bin` or `~/.local/bin` (`%USERPROFILE%\.local\bin` on Windows). They do not touch your profile: if the folder is not in your `PATH`, they print the line to add. Set `CCMIRU_INSTALL_DIR` to install somewhere else. The `.tar.gz` / `.zip` archives and their checksums are also attached to each [release](https://github.com/haruka-7/ccmiru/releases).
 
 With Rust 1.82 or newer, from [crates.io](https://crates.io/crates/ccmiru):
 
@@ -159,6 +159,16 @@ vhs demo/demo.tape
 | `usage.rs` | 5-hour / 7-day limits |
 | `app.rs` | selection, sorting, navigation |
 | `ui.rs` | ratatui rendering |
+
+### Releasing
+
+Update `version` in `Cargo.toml` and add a `## [x.y.z]` section to `CHANGELOG.md`, commit, then:
+
+```bash
+git tag x.y.z && git push origin x.y.z
+```
+
+The [Release workflow](.github/workflows/release.yml) builds the five archives, creates the GitHub release with the CHANGELOG section as notes, attaches the installers, then publishes to crates.io. The installers can be tested locally with `sh install/test-installer.sh` (and `install\test-installer.ps1` on Windows).
 
 ## Support
 
