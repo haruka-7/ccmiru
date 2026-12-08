@@ -53,7 +53,7 @@ old_binary() {
 # Lance l'installeur dans un environnement vide ; les arguments sont des
 # affectations VAR=valeur (les dernières l'emportent). Sortie dans $T/out.
 run() {
-    rm -rf "$T/home"
+    rm -rf "${T:?}/home"
     mkdir -p "$T/home"
     env -i HOME="$T/home" PATH="$PATH" CCMIRU_DOWNLOAD_URL="file://$rel" "$@" \
         sh "$installer" >"$T/out" 2>&1
