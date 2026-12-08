@@ -35,7 +35,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         shell: bash
         run: |
-          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1 | tr -d '\r')
           [ "$version" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME != Cargo.toml version $version"; exit 1; }
 
       - uses: dtolnay/rust-toolchain@stable
@@ -59,12 +59,25 @@ jobs:
               (cd pkg && 7z a -bso0 "../out/$archive" ./*)
             else
               archive="ccmiru-$target.tar.gz"
-              tar -czf "out/$archive" -C pkg .
+              tar -czf "out/$archive" -C pkg ccmiru README.md LICENSE CHANGELOG.md
             fi
             hash=$( (sha256sum "out/$archive" 2>/dev/null || shasum -a 256 "out/$archive") | cut -d' ' -f1)
             printf '%s  %s\n' "$hash" "$archive" > "out/$archive.sha256"
           done
           ls -l out
+
+      # Installe les vraies archives qui viennent d'etre construites.
+      - name: Smoke-test the installer on the real archives
+        shell: bash
+        env:
+          CCMIRU_DOWNLOAD_URL: ${{ github.workspace }}/out
+          CCMIRU_INSTALL_DIR: ${{ runner.temp }}/ccmiru-bin
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            powershell -NoProfile -ExecutionPolicy Bypass -File install/ccmiru-installer.ps1
+          else
+            CCMIRU_DOWNLOAD_URL="file://$CCMIRU_DOWNLOAD_URL" sh install/ccmiru-installer.sh
+          fi
 
       - uses: actions/upload-artifact@v7
         with:
@@ -75,7 +88,7 @@ jobs:
   # Release en brouillon, publiee une fois tous les fichiers envoyes : le lien
   # "latest" ne pointe jamais vers une release incomplete.
   release:
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -89,19 +102,23 @@ jobs:
       - name: Release notes from the CHANGELOG
         run: |
           awk -v tag="$GITHUB_REF_NAME" '/^## \[/ { if (on) exit; on = index($0, "## [" tag "]") == 1; next } on { print }' CHANGELOG.md > notes.md
-          [ -s notes.md ] || { echo "no section [$GITHUB_REF_NAME] in CHANGELOG.md"; exit 1; }
+          grep -q '[^[:space:]]' notes.md || { echo "no section [$GITHUB_REF_NAME] in CHANGELOG.md"; exit 1; }
 
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Un brouillon laisse par un essai precedent est remplace ; une release publiee n'est jamais touchee.
+          if [ "$(gh release view "$GITHUB_REF_NAME" --json isDraft -q .isDraft 2>/dev/null)" = true ]; then
+            gh release delete "$GITHUB_REF_NAME" --yes
+          fi
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md \
             out/* install/ccmiru-installer.sh install/ccmiru-installer.ps1
           gh release edit "$GITHUB_REF_NAME" --draft=false
 
   # Une version crates.io ne se supprime pas : on ne publie qu'une fois la release en ligne.
   publish-crate:
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     needs: release
     runs-on: ubuntu-latest
     steps:

@@ -10,9 +10,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Releases are built by a hand-written GitHub Actions workflow instead of dist. The one-line installers keep the same URLs but are now plain scripts in `install/`: they verify the checksum, no longer edit your `PATH` (they print what to add) and honour `CCMIRU_INSTALL_DIR`.
 - Archives are `.tar.gz` (instead of `.tar.xz`) with the files at the root. `dist-manifest.json`, `sha256.sum` and `source.tar.gz` are no longer published.
-
-### Changed
-
 - The 5-hour and 7-day usage share a single `Usage` frame, one line each, with the data source in the frame title.
 - The `WORKING` label of session cards no longer starts with a circle; circles are kept for subagents.
 

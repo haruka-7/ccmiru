@@ -127,6 +127,14 @@ version_is "$T/upd/ccmiru" 9.9.9 || fail $t
 [ "$(ls -A "$T/upd")" = ccmiru ] || fail $t
 ok $t
 
+t=extracts_dot_prefixed_archive
+(cd "$rel/pkg" && tar -czf "../$archive" .)
+(cd "$rel" && sha256 "$archive" >"$archive.sha256")
+run CCMIRU_INSTALL_DIR="$T/dot" || fail $t
+version_is "$T/dot/ccmiru" 9.9.9 || fail $t
+make_release
+ok $t
+
 t=rejects_unsupported_platform
 mkdir -p "$T/fakebin"
 printf '#!/bin/sh\ncase "$1" in -m) echo amd64 ;; *) echo FreeBSD ;; esac\n' >"$T/fakebin/uname"
