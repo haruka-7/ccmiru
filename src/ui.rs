@@ -8,9 +8,7 @@ use crate::transcript::{FeedKind, FeedLine, Transcript};
 use crate::usage::Window;
 use chrono::{Local, Utc};
 use ratatui::prelude::*;
-use ratatui::widgets::{
-    Block, BorderType, Clear, Gauge, List, ListItem, ListState, Paragraph, Wrap,
-};
+use ratatui::widgets::{Block, BorderType, Clear, Gauge, List, ListItem, ListState, Paragraph};
 
 const ORANGE: Color = Color::Rgb(255, 150, 40);
 const BUSY_GREEN: Color = Color::Rgb(110, 230, 110);
@@ -27,7 +25,7 @@ const PLAN_CURRENT: Color = Color::Yellow;
 pub fn draw(f: &mut Frame, app: &mut App) {
     let [header, usage, body, footer] = Layout::vertical([
         Constraint::Length(1),
-        Constraint::Length(3),
+        Constraint::Length(4),
         Constraint::Min(6),
         Constraint::Length(1),
     ])
@@ -101,81 +99,104 @@ fn draw_header(f: &mut Frame, app: &App, area: Rect) {
     f.render_widget(Line::from(now).right_aligned().dark_gray(), area);
 }
 
+/// Un seul cadre : une ligne par fenêtre (5 h, 7 j), la source en titre à droite.
 fn draw_usage(f: &mut Frame, app: &App, area: Rect) {
-    let [g5, g7, info] = Layout::horizontal([
-        Constraint::Percentage(38),
-        Constraint::Percentage(38),
-        Constraint::Percentage(24),
-    ])
-    .areas(area);
     let snap = app.usage.best();
-    f.render_widget(
-        usage_gauge(" 5 hours ", snap.and_then(|s| s.five_hour.as_ref())),
-        g5,
-    );
-    f.render_widget(
-        usage_gauge(" 7 days ", snap.and_then(|s| s.seven_day.as_ref())),
-        g7,
-    );
 
-    let mut lines = Vec::new();
+    let mut status = Vec::new();
     match snap {
         Some(s) => {
             let age = (Utc::now() - s.at).to_std().unwrap_or_default();
-            lines.push(Line::from(vec![
-                Span::raw("source "),
-                Span::styled(s.source, Style::new().fg(Color::Cyan)),
-                Span::raw(format!(" · {} ago", short_duration(age))).dark_gray(),
-            ]));
+            status.push(Span::raw(" source "));
+            status.push(Span::styled(s.source, Style::new().fg(Color::Cyan)));
+            status.push(Span::raw(format!(" · {} ago", short_duration(age))).dark_gray());
         }
-        None => lines.push(Line::from("no usage data").dark_gray()),
+        None => status.push(Span::raw(" no usage data").dark_gray()),
     }
     if let Some(e) = &app.usage.oauth_error {
-        lines.push(Line::from(format!("oauth: {e}")).fg(ORANGE));
+        status.push(Span::raw(format!(" · oauth: {e}")).fg(ORANGE));
     } else if !app.usage.oauth_enabled {
-        lines.push(Line::from("oauth disabled").dark_gray());
+        status.push(Span::raw(" · oauth disabled").dark_gray());
     }
+    status.push(Span::raw(" "));
+
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
-        .title(" Usage ");
-    f.render_widget(
-        Paragraph::new(lines).block(block).wrap(Wrap { trim: true }),
-        info,
-    );
+        .title(" Usage ")
+        .title_top(Line::from(status).right_aligned());
+    let inner = block.inner(area);
+    f.render_widget(block, area);
+
+    let rows = [
+        ("5 h", usage_row(snap.and_then(|s| s.five_hour.as_ref()))),
+        ("7 d", usage_row(snap.and_then(|s| s.seven_day.as_ref()))),
+    ];
+    // Même largeur de texte sur les deux lignes pour que les jauges soient alignées.
+    let text_width = rows
+        .iter()
+        .map(|(_, r)| r.text.chars().count() as u16 + 3)
+        .max()
+        .unwrap_or(0)
+        .min(inner.width / 2);
+    let lines = Layout::vertical([Constraint::Length(1); 2]).split(inner);
+    for ((label, row), area) in rows.into_iter().zip(lines.iter()) {
+        let [l, g, t] = Layout::horizontal([
+            Constraint::Length(5),
+            Constraint::Fill(1),
+            Constraint::Length(text_width),
+        ])
+        .areas(*area);
+        f.render_widget(Line::from(format!(" {label}")).bold(), l);
+        f.render_widget(
+            Gauge::default()
+                .use_unicode(true)
+                .ratio(row.ratio)
+                .label("")
+                .gauge_style(Style::new().fg(row.color).bg(Color::Black)),
+            g,
+        );
+        f.render_widget(Line::from(format!("  {}", row.text)).fg(row.text_color), t);
+    }
 }
 
-fn usage_gauge<'a>(title: &'a str, w: Option<&Window>) -> Gauge<'a> {
-    let block = Block::bordered()
-        .border_type(BorderType::Rounded)
-        .title(title);
-    let gauge = Gauge::default().block(block).use_unicode(true);
+struct UsageRow {
+    ratio: f64,
+    color: Color,
+    text: String,
+    text_color: Color,
+}
+
+fn usage_row(w: Option<&Window>) -> UsageRow {
     match w {
-        Some(w) if w.is_reset() => gauge
-            .ratio(0.0)
-            .label(format!(
-                "reset at {}",
-                w.resets_at.map(clock).unwrap_or_default()
-            ))
-            .gauge_style(Style::new().fg(Color::Green)),
+        Some(w) if w.is_reset() => UsageRow {
+            ratio: 0.0,
+            color: Color::Green,
+            text: format!("reset at {}", w.resets_at.map(clock).unwrap_or_default()),
+            text_color: Color::Green,
+        },
         Some(w) => {
-            let mut label = format!("{:.0} %", w.pct);
+            let mut text = format!("{:>3.0} %", w.pct);
             if let Some(r) = w.resets_at {
                 let left = (r - Utc::now()).to_std().unwrap_or_default();
-                label.push_str(&format!(
+                text.push_str(&format!(
                     " · resets {} (in {})",
                     clock(r),
                     short_duration(left)
                 ));
             }
-            gauge
-                .ratio((w.pct / 100.0).clamp(0.0, 1.0))
-                .label(Span::styled(label, Style::new().fg(Color::White).bold()))
-                .gauge_style(Style::new().fg(pct_color(w.pct)).bg(Color::Black))
+            UsageRow {
+                ratio: (w.pct / 100.0).clamp(0.0, 1.0),
+                color: pct_color(w.pct),
+                text,
+                text_color: Color::White,
+            }
         }
-        None => gauge
-            .ratio(0.0)
-            .label("—")
-            .gauge_style(Style::new().fg(Color::DarkGray)),
+        None => UsageRow {
+            ratio: 0.0,
+            color: Color::DarkGray,
+            text: "—".into(),
+            text_color: Color::DarkGray,
+        },
     }
 }
 
@@ -388,10 +409,7 @@ fn card(
     let t = s.transcript.as_ref();
     let badge = if busy {
         // Vert vif en RVB : le vert ANSI vire au bleu-vert dans certains thèmes.
-        Span::styled(
-            format!("● {}", status.to_uppercase()),
-            Style::new().fg(BUSY_GREEN).bold(),
-        )
+        Span::styled(status.to_uppercase(), Style::new().fg(BUSY_GREEN).bold())
     } else {
         Span::styled(status, Style::new().fg(color).bold())
     };

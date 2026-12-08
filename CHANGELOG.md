@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The 5-hour and 7-day usage share a single `Usage` frame, one line each, with the data source in the frame title.
+- The `WORKING` label of session cards no longer starts with a circle; circles are kept for subagents.
+
 ## [0.1.6] - 2026-12-07
 
 ### Added
