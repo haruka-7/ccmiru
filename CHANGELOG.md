@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-09
+
 ### Added
 
 - **Upgrading from 0.1.6 or earlier:** these versions cannot tell you about new releases. Rerun the installation command from the README once; from this version on, ccmiru shows when a new version is out and `ccmiru update` installs it.
@@ -83,7 +85,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Options `--claude-dir`, `--all`, `--no-oauth`, `--tick`, `--dump` and `--frame`.
 - CI pipelines: checks on every push, and Linux and Windows x86_64 binaries attached to each release.
 
-[Unreleased]: https://github.com/haruka-7/ccmiru/compare/0.1.6...main
+[Unreleased]: https://github.com/haruka-7/ccmiru/compare/0.1.7...main
+[0.1.7]: https://github.com/haruka-7/ccmiru/compare/0.1.6...0.1.7
 [0.1.6]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.6
 [0.1.5]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.5
 [0.1.4]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.4
