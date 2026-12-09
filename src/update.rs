@@ -201,6 +201,21 @@ fn cargo_bin() -> Option<PathBuf> {
     home.join("bin").canonicalize().ok()
 }
 
+/// Windows renvoie des chemins `\\?\C:\…` une fois canonicalisés : le script et
+/// l'affichage attendent la forme ordinaire.
+fn strip_verbatim(p: &Path) -> PathBuf {
+    let s = p.to_string_lossy();
+    match s.strip_prefix(r"\\?\") {
+        Some(rest) => PathBuf::from(rest),
+        None => p.to_path_buf(),
+    }
+}
+
+/// Crée le dossier et échoue s'il existe déjà : jamais de dossier préparé par un tiers.
+fn create_new_dir(p: &Path) -> std::io::Result<()> {
+    std::fs::create_dir(p)
+}
+
 fn exit_code(status: std::process::ExitStatus) -> i32 {
     status.code().unwrap_or(1)
 }
@@ -221,7 +236,7 @@ pub fn run(yes: bool) -> anyhow::Result<i32> {
     if !yes {
         let how = match &method {
             Method::Cargo => "cargo install ccmiru --locked".to_string(),
-            Method::Installer(d) => format!("the installer in {}", d.display()),
+            Method::Installer(d) => format!("the installer in {}", strip_verbatim(d).display()),
         };
         print!("Update ccmiru {CURRENT} to {latest} with {how}? [y/N] ");
         std::io::stdout().flush()?;
@@ -234,7 +249,7 @@ pub fn run(yes: bool) -> anyhow::Result<i32> {
     }
     match method {
         Method::Cargo => run_cargo(&exe),
-        Method::Installer(dir) => run_installer(&dir),
+        Method::Installer(dir) => run_installer(&strip_verbatim(&dir)),
     }
 }
 
@@ -244,6 +259,13 @@ fn run_cargo(exe: &Path) -> anyhow::Result<i32> {
     if cfg!(windows) {
         let _ = std::fs::remove_file(&old);
         std::fs::rename(exe, &old)?;
+    }
+    if cfg!(windows) {
+        eprintln!(
+            "If interrupted, rename {} back to {}",
+            old.display(),
+            exe.display()
+        );
     }
     let status = Command::new("cargo")
         .args(["install", "ccmiru", "--locked"])
@@ -259,7 +281,7 @@ fn run_cargo(exe: &Path) -> anyhow::Result<i32> {
 
 fn run_installer(dir: &Path) -> anyhow::Result<i32> {
     let tmp = std::env::temp_dir().join(format!("ccmiru-update-{}", std::process::id()));
-    std::fs::create_dir_all(&tmp)?;
+    create_new_dir(&tmp)?;
     let result = download_and_run(&tmp, dir);
     let _ = std::fs::remove_dir_all(&tmp);
     result
@@ -295,6 +317,27 @@ fn download_and_run(tmp: &Path, dir: &Path) -> anyhow::Result<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn strips_windows_verbatim_prefix() {
+        assert_eq!(
+            strip_verbatim(Path::new(r"\\?\C:\Users\u\.local\bin")),
+            PathBuf::from(r"C:\Users\u\.local\bin")
+        );
+        assert_eq!(
+            strip_verbatim(Path::new("/home/u/bin")),
+            PathBuf::from("/home/u/bin")
+        );
+    }
+
+    #[test]
+    fn temp_dir_must_be_new() {
+        let p = std::env::temp_dir().join(format!("ccmiru-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&p);
+        assert!(create_new_dir(&p).is_ok());
+        assert!(create_new_dir(&p).is_err());
+        let _ = std::fs::remove_dir_all(&p);
+    }
 
     #[test]
     fn reads_version_from_redirect() {
