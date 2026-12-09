@@ -1,6 +1,7 @@
 //! État de l'interface : vue, sélection, défilement, options.
 
 use crate::store::{AgentState, AgentStatus, SessionState, Store, DONE_VISIBLE_FOR};
+use crate::update::UpdateCheck;
 use crate::usage::Usage;
 use std::cmp::Reverse;
 
@@ -21,6 +22,7 @@ pub enum Row {
 pub struct App {
     pub store: Store,
     pub usage: Usage,
+    pub update: UpdateCheck,
     pub view: View,
     /// Carte sélectionnée dans la grille.
     pub grid_sel: Option<String>,
@@ -43,6 +45,7 @@ impl App {
         Self {
             store,
             usage,
+            update: UpdateCheck::disabled(),
             view: View::Grid,
             grid_sel: None,
             grid_cols: 1,
@@ -59,6 +62,7 @@ impl App {
     pub fn tick(&mut self) {
         self.store.refresh();
         self.usage.poll();
+        self.update.poll();
         if let Some(Row::Agent(sid, aid)) = &self.selected {
             let (sid, aid) = (sid.clone(), aid.clone());
             self.store.ensure_agent_loaded(&sid, &aid);

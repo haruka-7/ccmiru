@@ -5,6 +5,10 @@
 
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::mpsc::{self, Receiver};
+use std::thread;
+use std::time::Duration;
 
 pub const CURRENT: &str = env!("CARGO_PKG_VERSION");
 
@@ -71,6 +75,115 @@ pub fn confirmed(answer: &str) -> bool {
 /// Une valeur vide ne désactive rien.
 pub fn disabled_by_env(value: Option<&OsStr>) -> bool {
     value.is_some_and(|v| !v.is_empty())
+}
+
+const RELEASE_URL: &str = "https://github.com/haruka-7/ccmiru/releases/latest";
+
+/// `curl` sous Unix, `curl.exe` sous Windows (évite l'alias PowerShell), avec
+/// `--ssl-no-revoke` : les proxys d'entreprise bloquent la vérification de révocation.
+fn curl() -> Command {
+    let mut cmd = Command::new(if cfg!(windows) { "curl.exe" } else { "curl" });
+    if cfg!(windows) {
+        cmd.arg("--ssl-no-revoke");
+    }
+    cmd
+}
+
+/// Dernière version publiée, lue dans la redirection de `releases/latest`.
+pub fn fetch_latest() -> Result<String, String> {
+    let out = curl()
+        .args(["-sSI", "--max-time", "10", RELEASE_URL])
+        .output()
+        .map_err(|e| format!("curl not found ({e})"))?;
+    parse_location(&String::from_utf8_lossy(&out.stdout))
+        .ok_or_else(|| "unreadable GitHub response".to_string())
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Status {
+    Disabled,
+    Pending,
+    UpToDate,
+    Available(String),
+    Unknown,
+}
+
+fn status_from(r: Result<String, String>) -> Status {
+    match r {
+        Ok(v) if is_newer(&v, CURRENT) => Status::Available(v),
+        Ok(_) => Status::UpToDate,
+        Err(_) => Status::Unknown,
+    }
+}
+
+/// Vérification unique au démarrage, dans un thread : l'interface n'attend jamais.
+pub struct UpdateCheck {
+    rx: Option<Receiver<Result<String, String>>>,
+    status: Status,
+}
+
+impl UpdateCheck {
+    pub fn disabled() -> Self {
+        Self {
+            rx: None,
+            status: Status::Disabled,
+        }
+    }
+
+    pub fn start() -> Self {
+        let (tx, rx) = mpsc::channel();
+        thread::spawn(move || {
+            let _ = tx.send(fetch_latest());
+        });
+        Self {
+            rx: Some(rx),
+            status: Status::Pending,
+        }
+    }
+
+    /// Sans attente : à appeler à chaque tick.
+    pub fn poll(&mut self) {
+        if let Some(rx) = &self.rx {
+            match rx.try_recv() {
+                Ok(r) => self.finish(r),
+                Err(mpsc::TryRecvError::Empty) => {}
+                Err(mpsc::TryRecvError::Disconnected) => self.finish(Err("no answer".into())),
+            }
+        }
+    }
+
+    /// Attend la réponse (modes non interactifs) ; `Unknown` au-delà du délai.
+    pub fn wait(&mut self, timeout: Duration) {
+        if let Some(rx) = &self.rx {
+            let r = rx
+                .recv_timeout(timeout)
+                .unwrap_or_else(|_| Err("timeout".into()));
+            self.finish(r);
+        }
+    }
+
+    fn finish(&mut self, r: Result<String, String>) {
+        self.status = status_from(r);
+        self.rx = None;
+    }
+
+    pub fn status(&self) -> &Status {
+        &self.status
+    }
+
+    pub fn available(&self) -> Option<&str> {
+        match &self.status {
+            Status::Available(v) => Some(v),
+            _ => None,
+        }
+    }
+}
+
+/// Supprime le `ccmiru.exe.old` laissé par le script d'installation Windows.
+pub fn cleanup_old_exe() {
+    if let Ok(exe) = std::env::current_exe() {
+        let _ = std::fs::remove_file(old_exe(&exe));
+    }
 }
 
 #[cfg(test)]
@@ -143,5 +256,16 @@ mod tests {
         assert!(!disabled_by_env(None));
         assert!(!disabled_by_env(Some(OsStr::new(""))));
         assert!(disabled_by_env(Some(OsStr::new("1"))));
+    }
+
+    #[test]
+    fn maps_check_result_to_status() {
+        assert_eq!(
+            status_from(Ok("99.0.0".into())),
+            Status::Available("99.0.0".into())
+        );
+        assert_eq!(status_from(Ok(CURRENT.into())), Status::UpToDate);
+        assert_eq!(status_from(Ok("0.0.1".into())), Status::UpToDate);
+        assert_eq!(status_from(Err("network".into())), Status::Unknown);
     }
 }

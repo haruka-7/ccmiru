@@ -30,6 +30,7 @@ OPTIONS
                            (default: CCMIRU_CLAUDE_DIR, CLAUDE_CONFIG_DIR,
                            the Windows .claude under WSL, otherwise ~/.claude)
     --no-oauth             do not query the OAuth usage API
+    --no-update-check      do not check GitHub for a new version at startup
     --tick <MS>            refresh interval (default 1000)
     --dump                 print a text snapshot and exit
     --frame <WxH>          print a rendering of the interface (e.g. 120x40) and exit
@@ -41,6 +42,7 @@ OPTIONS
 struct Args {
     claude_dir: Option<PathBuf>,
     oauth: bool,
+    update_check: bool,
     dump: bool,
     frame: Option<String>,
     all: bool,
@@ -51,6 +53,7 @@ fn parse_args() -> Result<Args> {
     let mut args = Args {
         claude_dir: None,
         oauth: true,
+        update_check: true,
         dump: false,
         frame: None,
         all: false,
@@ -67,6 +70,7 @@ fn parse_args() -> Result<Args> {
                 )
             }
             "--no-oauth" => args.oauth = false,
+            "--no-update-check" => args.update_check = false,
             "--all" => args.all = true,
             "--dump" => args.dump = true,
             "--frame" => {
@@ -97,11 +101,16 @@ fn parse_args() -> Result<Args> {
 }
 
 fn main() -> Result<()> {
+    update::cleanup_old_exe();
     let args = parse_args()?;
     let claude_dir = paths::detect_claude_dir(args.claude_dir)?;
     let usage = Usage::new(&claude_dir, args.oauth);
     let mut app = App::new(Store::new(claude_dir), usage);
     app.show_all_sessions = args.all;
+    let env_off = update::disabled_by_env(std::env::var_os("CCMIRU_NO_UPDATE_CHECK").as_deref());
+    if args.frame.is_none() && args.update_check && !env_off {
+        app.update = update::UpdateCheck::start();
+    }
 
     if let Some(size) = args.frame {
         return frame(&mut app, &size);
@@ -242,6 +251,13 @@ fn dump(app: &mut App) {
     }
     if let Some(e) = &app.usage.oauth_error {
         println!("OAuth   : {e}");
+    }
+    app.update.wait(Duration::from_secs(10));
+    match app.update.status() {
+        update::Status::Available(v) => println!("Update  : {v} available"),
+        update::Status::UpToDate => println!("Update  : up to date"),
+        update::Status::Disabled => println!("Update  : disabled"),
+        _ => println!("Update  : unknown"),
     }
     println!();
 

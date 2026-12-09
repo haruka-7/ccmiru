@@ -95,8 +95,16 @@ fn draw_header(f: &mut Frame, app: &App, area: Rect) {
         ));
     }
     f.render_widget(Line::from(spans), area);
+    let mut right = Vec::new();
+    if let Some(v) = app.update.available() {
+        right.push(Span::styled(
+            format!("⬆ {v} available · ccmiru update  "),
+            Style::new().fg(Color::Yellow).bold(),
+        ));
+    }
     let now = Local::now().format("%H:%M:%S ").to_string();
-    f.render_widget(Line::from(now).right_aligned().dark_gray(), area);
+    right.push(Span::styled(now, Style::new().fg(Color::DarkGray)));
+    f.render_widget(Line::from(right).right_aligned(), area);
 }
 
 /// Un seul cadre : une ligne par fenêtre (5 h, 7 j), la source en titre à droite.
