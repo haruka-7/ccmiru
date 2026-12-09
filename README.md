@@ -19,6 +19,8 @@ Everything is read locally, read-only, and refreshed every second. There is no h
   - its last 4 lines of activity, most recent first.
 - **Detail view** (`Enter` on a card): the session and its subagents on the left, and the details and full activity of the selected item on the right (messages, tool calls, errors, prompts). For a session, the details include its whole task list and, when it runs a [superpowers](https://github.com/obra/superpowers) plan, the state of each plan task.
 
+- **A notice when a new version is out**: `⬆ x.y.z available · ccmiru update` in the header (see [Updating](#updating)).
+
 Finished subagents stay visible for 15 minutes; the `a` key shows all of them.
 
 ![ccmiru in action: grid, detail view and subagents](assets/demo.gif)
@@ -171,6 +173,7 @@ vhs demo/demo.tape
 | `transcript.rs` | incremental JSONL reading |
 | `store.rs` | session and subagent state |
 | `usage.rs` | 5-hour / 7-day limits |
+| `update.rs` | new-version check and `ccmiru update` |
 | `app.rs` | selection, sorting, navigation |
 | `ui.rs` | ratatui rendering |
 
