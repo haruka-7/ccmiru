@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Upgrading from 0.1.6 or earlier:** these versions cannot tell you about new releases. Rerun the installation command from the README once; from this version on, ccmiru shows when a new version is out and `ccmiru update` installs it.
+- The header shows `⬆ x.y.z available · ccmiru update` when a newer release exists. ccmiru checks GitHub once at startup; disable it with `--no-update-check` or `CCMIRU_NO_UPDATE_CHECK=1`.
+- `ccmiru update` installs the latest release, after a confirmation (`-y` skips it): with `cargo install` for a cargo install, otherwise with the installer script, in the folder of the current binary.
+
 ### Changed
 
 - Releases are built by a hand-written GitHub Actions workflow instead of dist. The one-line installers keep the same URLs but are now plain scripts in `install/`: they verify the checksum, no longer edit your `PATH` (they print what to add) and honour `CCMIRU_INSTALL_DIR`.

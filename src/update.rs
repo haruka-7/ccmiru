@@ -4,6 +4,7 @@
 //! avec curl suffit pour connaître la dernière version, sans API ni jeton.
 
 use std::ffi::OsStr;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::mpsc::{self, Receiver};
@@ -184,6 +185,111 @@ pub fn cleanup_old_exe() {
     if let Ok(exe) = std::env::current_exe() {
         let _ = std::fs::remove_file(old_exe(&exe));
     }
+}
+
+const INSTALLER_URL: &str =
+    "https://github.com/haruka-7/ccmiru/releases/latest/download/ccmiru-installer";
+
+/// Dossier des binaires de cargo (`$CARGO_HOME/bin`, sinon `~/.cargo/bin`), canonicalisé.
+fn cargo_bin() -> Option<PathBuf> {
+    let home = std::env::var_os("CARGO_HOME")
+        .map(PathBuf::from)
+        .or_else(|| {
+            let user = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })?;
+            Some(PathBuf::from(user).join(".cargo"))
+        })?;
+    home.join("bin").canonicalize().ok()
+}
+
+fn exit_code(status: std::process::ExitStatus) -> i32 {
+    status.code().unwrap_or(1)
+}
+
+/// Sous-commande `ccmiru update`. Renvoie le code de sortie du processus.
+pub fn run(yes: bool) -> anyhow::Result<i32> {
+    let latest =
+        fetch_latest().map_err(|e| anyhow::anyhow!("cannot check the latest version: {e}"))?;
+    if !is_newer(&latest, CURRENT) {
+        println!("ccmiru {CURRENT} is up to date");
+        return Ok(0);
+    }
+    let exe = std::env::current_exe()?.canonicalize()?;
+    let dir = exe
+        .parent()
+        .ok_or_else(|| anyhow::anyhow!("cannot find the folder of the ccmiru binary"))?;
+    let method = method(dir, cargo_bin().as_deref());
+    if !yes {
+        let how = match &method {
+            Method::Cargo => "cargo install ccmiru --locked".to_string(),
+            Method::Installer(d) => format!("the installer in {}", d.display()),
+        };
+        print!("Update ccmiru {CURRENT} to {latest} with {how}? [y/N] ");
+        std::io::stdout().flush()?;
+        let mut answer = String::new();
+        std::io::stdin().read_line(&mut answer)?;
+        if !confirmed(&answer) {
+            println!("Update cancelled");
+            return Ok(0);
+        }
+    }
+    match method {
+        Method::Cargo => run_cargo(&exe),
+        Method::Installer(dir) => run_installer(&dir),
+    }
+}
+
+fn run_cargo(exe: &Path) -> anyhow::Result<i32> {
+    // Windows ne remplace pas un exécutable en cours d'exécution, mais le renomme.
+    let old = old_exe(exe);
+    if cfg!(windows) {
+        let _ = std::fs::remove_file(&old);
+        std::fs::rename(exe, &old)?;
+    }
+    let status = Command::new("cargo")
+        .args(["install", "ccmiru", "--locked"])
+        .status();
+    let code = status.as_ref().map(|s| exit_code(*s)).unwrap_or(1);
+    if cfg!(windows) && code != 0 {
+        let _ = std::fs::rename(&old, exe);
+    }
+    status
+        .map(|_| code)
+        .map_err(|e| anyhow::anyhow!("cannot run cargo: {e}"))
+}
+
+fn run_installer(dir: &Path) -> anyhow::Result<i32> {
+    let tmp = std::env::temp_dir().join(format!("ccmiru-update-{}", std::process::id()));
+    std::fs::create_dir_all(&tmp)?;
+    let result = download_and_run(&tmp, dir);
+    let _ = std::fs::remove_dir_all(&tmp);
+    result
+}
+
+fn download_and_run(tmp: &Path, dir: &Path) -> anyhow::Result<i32> {
+    let ext = if cfg!(windows) { "ps1" } else { "sh" };
+    let script = tmp.join(format!("ccmiru-installer.{ext}"));
+    let dl = curl()
+        .args(["-fsSL", "--max-time", "60", "-o"])
+        .arg(&script)
+        .arg(format!("{INSTALLER_URL}.{ext}"))
+        .status()
+        .map_err(|e| anyhow::anyhow!("curl not found ({e})"))?;
+    if !dl.success() {
+        anyhow::bail!("cannot download the installer");
+    }
+    let mut cmd = if cfg!(windows) {
+        let mut c = Command::new("powershell");
+        c.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]);
+        c
+    } else {
+        Command::new("sh")
+    };
+    let status = cmd
+        .arg(&script)
+        .env("CCMIRU_INSTALL_DIR", dir)
+        .status()
+        .map_err(|e| anyhow::anyhow!("cannot run the installer: {e}"))?;
+    Ok(exit_code(status))
 }
 
 #[cfg(test)]

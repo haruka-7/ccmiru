@@ -64,6 +64,19 @@ The code has no platform-specific dependency. With Rust installed on Windows:
 cargo install --path .
 ```
 
+## Updating
+
+When a newer release exists, the header shows `⬆ x.y.z available · ccmiru update`. ccmiru makes **one request to GitHub at startup** (the `releases/latest` page, in the background; nothing else is sent, and a failure is silent). Disable it with `--no-update-check` or `CCMIRU_NO_UPDATE_CHECK=1`.
+
+```sh
+ccmiru update       # asks for confirmation first
+ccmiru update -y    # no question, for scripts
+```
+
+A binary installed with `cargo install` is updated with `cargo install ccmiru --locked`; otherwise ccmiru reruns the installer script in the folder of the current binary.
+
+Versions 0.1.6 and earlier cannot do this: rerun the installation command once.
+
 ## Options
 
 | Option | Effect |
@@ -71,6 +84,7 @@ cargo install --path .
 | `--claude-dir <path>` | `.claude` folder to watch (otherwise `CCMIRU_CLAUDE_DIR`, `CLAUDE_CONFIG_DIR`, the Windows `.claude` under WSL, then `~/.claude`) |
 | `--all` | show every open session, not only active ones |
 | `--no-oauth` | do not query the usage API (see below) |
+| `--no-update-check` | do not check GitHub for a new version at startup |
 | `--tick <ms>` | refresh interval, 1000 by default |
 | `--dump` | print a text snapshot and exit |
 | `--frame 120x40` | print a rendering of the interface and exit |

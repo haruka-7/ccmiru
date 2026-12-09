@@ -6,7 +6,6 @@ mod procs;
 mod store;
 mod transcript;
 mod ui;
-#[allow(dead_code)]
 mod update;
 mod usage;
 
@@ -24,6 +23,7 @@ ccmiru: terminal dashboard for Claude Code sessions and their subagents
 
 USAGE
     ccmiru [OPTIONS]
+    ccmiru update [-y]     install the latest release (asks first; -y skips the question)
 
 OPTIONS
     --claude-dir <PATH>    .claude folder to watch
@@ -46,6 +46,8 @@ struct Args {
     dump: bool,
     frame: Option<String>,
     all: bool,
+    update: bool,
+    yes: bool,
     tick: Duration,
 }
 
@@ -57,6 +59,8 @@ fn parse_args() -> Result<Args> {
         dump: false,
         frame: None,
         all: false,
+        update: false,
+        yes: false,
         tick: Duration::from_millis(1000),
     };
     let mut it = std::env::args().skip(1);
@@ -72,6 +76,8 @@ fn parse_args() -> Result<Args> {
             "--no-oauth" => args.oauth = false,
             "--no-update-check" => args.update_check = false,
             "--all" => args.all = true,
+            "update" => args.update = true,
+            "-y" | "--yes" => args.yes = true,
             "--dump" => args.dump = true,
             "--frame" => {
                 args.frame = Some(
@@ -97,12 +103,18 @@ fn parse_args() -> Result<Args> {
             other => bail!("unknown option: {other} (see --help)"),
         }
     }
+    if args.yes && !args.update {
+        bail!("--yes only applies to ccmiru update");
+    }
     Ok(args)
 }
 
 fn main() -> Result<()> {
     update::cleanup_old_exe();
     let args = parse_args()?;
+    if args.update {
+        std::process::exit(update::run(args.yes)?);
+    }
     let claude_dir = paths::detect_claude_dir(args.claude_dir)?;
     let usage = Usage::new(&claude_dir, args.oauth);
     let mut app = App::new(Store::new(claude_dir), usage);
