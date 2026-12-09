@@ -182,6 +182,9 @@ impl UpdateCheck {
 
 /// Supprime le `ccmiru.exe.old` laissé par le script d'installation Windows.
 pub fn cleanup_old_exe() {
+    if !cfg!(windows) {
+        return;
+    }
     if let Ok(exe) = std::env::current_exe() {
         let _ = std::fs::remove_file(old_exe(&exe));
     }
@@ -257,7 +260,12 @@ fn run_cargo(exe: &Path) -> anyhow::Result<i32> {
     // Windows ne remplace pas un exécutable en cours d'exécution, mais le renomme.
     let old = old_exe(exe);
     if cfg!(windows) {
-        let _ = std::fs::remove_file(&old);
+        if old.exists() && std::fs::remove_file(&old).is_err() {
+            anyhow::bail!(
+                "cannot remove {}. Close every running ccmiru and retry.",
+                old.display()
+            );
+        }
         std::fs::rename(exe, &old)?;
     }
     if cfg!(windows) {

@@ -94,17 +94,28 @@ fn draw_header(f: &mut Frame, app: &App, area: Rect) {
             Style::new().fg(Color::Red),
         ));
     }
-    f.render_widget(Line::from(spans), area);
-    let mut right = Vec::new();
+    let left = Line::from(spans);
+    let left_width = left.width() as u16;
+    f.render_widget(left, area);
+    let clock = Span::styled(
+        Local::now().format("%H:%M:%S ").to_string(),
+        Style::new().fg(Color::DarkGray),
+    );
+    let mut right = Line::from(vec![clock.clone()]);
     if let Some(v) = app.update.available() {
-        right.push(Span::styled(
+        let notice = Span::styled(
             format!("⬆ {v} available · ccmiru update  "),
             Style::new().fg(Color::Yellow).bold(),
-        ));
+        );
+        let full = Line::from(vec![notice, clock]);
+        // Sur un terminal étroit, l'annonce cède la place au texte de gauche.
+        if left_width + 2 + full.width() as u16 <= area.width {
+            right = full;
+        }
     }
-    let now = Local::now().format("%H:%M:%S ").to_string();
-    right.push(Span::styled(now, Style::new().fg(Color::DarkGray)));
-    f.render_widget(Line::from(right).right_aligned(), area);
+    if left_width + 2 + right.width() as u16 <= area.width {
+        f.render_widget(right.right_aligned(), area);
+    }
 }
 
 /// Un seul cadre : une ligne par fenêtre (5 h, 7 j), la source en titre à droite.

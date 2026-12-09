@@ -64,7 +64,13 @@ fn parse_args() -> Result<Args> {
         tick: Duration::from_millis(1000),
     };
     let mut it = std::env::args().skip(1);
+    let mut other_option = false;
     while let Some(a) = it.next() {
+        other_option |= a.starts_with('-')
+            && !matches!(
+                a.as_str(),
+                "-y" | "--yes" | "-h" | "--help" | "-V" | "--version"
+            );
         match a.as_str() {
             "--claude-dir" => {
                 args.claude_dir = Some(
@@ -102,6 +108,9 @@ fn parse_args() -> Result<Args> {
             }
             other => bail!("unknown option: {other} (see --help)"),
         }
+    }
+    if args.update && other_option {
+        bail!("ccmiru update only accepts -y (see --help)");
     }
     if args.yes && !args.update {
         bail!("--yes only applies to ccmiru update");
