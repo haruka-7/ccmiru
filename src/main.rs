@@ -6,6 +6,8 @@ mod procs;
 mod store;
 mod transcript;
 mod ui;
+#[allow(dead_code)]
+mod update;
 mod usage;
 
 use anyhow::{anyhow, bail, Result};
