@@ -1,5 +1,5 @@
 # Installe la derniere version de ccmiru (Windows).
-#   powershell -ExecutionPolicy Bypass -c "irm https://memcat.eu/git/ccmiru/releases/latest/download/ccmiru-installer.ps1 | iex"
+#   powershell -ExecutionPolicy Bypass -c "irm https://github.com/haruka-7/ccmiru/releases/latest/download/ccmiru-installer.ps1 | iex"
 #
 # Dossier d'installation : $env:CCMIRU_INSTALL_DIR, sinon %USERPROFILE%\.local\bin.
 # Le PATH n'est pas modifie. Le script est execute via "iex" dans la session de
@@ -10,7 +10,7 @@
     $ProgressPreference = 'SilentlyContinue'
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-    $baseUrl = if ($env:CCMIRU_DOWNLOAD_URL) { $env:CCMIRU_DOWNLOAD_URL } else { 'https://memcat.eu/git/ccmiru/releases/latest/download' }
+    $baseUrl = if ($env:CCMIRU_DOWNLOAD_URL) { $env:CCMIRU_DOWNLOAD_URL } else { 'https://github.com/haruka-7/ccmiru/releases/latest/download' }
     $archive = 'ccmiru-x86_64-pc-windows-msvc.zip'
     $dir = if ($env:CCMIRU_INSTALL_DIR) { $env:CCMIRU_INSTALL_DIR } else { Join-Path $env:USERPROFILE '.local\bin' }
     $exe = Join-Path $dir 'ccmiru.exe'

@@ -13,7 +13,7 @@ Ce projet s'appuie sur le projet 1 (`2026-12-08-replace-dist-design.md`) : scrip
 ### Notification
 
 - **Une seule vérification**, au lancement du tableau de bord, dans un thread en arrière-plan. Pas de nouvelle vérification ensuite, même si ccmiru reste ouvert des jours.
-- Appel : `curl -sSI --max-time 10 https://memcat.eu/git/ccmiru/releases/latest` (`curl.exe` et `--ssl-no-revoke` sous Windows). ccmiru lit la version dans l'en-tête `Location: …/releases/tag/x.y.z`. Pas d'API GitHub, donc pas de limite de débit ni de jeton.
+- Appel : `curl -sSI --max-time 10 https://github.com/haruka-7/ccmiru/releases/latest` (`curl.exe` et `--ssl-no-revoke` sous Windows). ccmiru lit la version dans l'en-tête `Location: …/releases/tag/x.y.z`. Pas d'API GitHub, donc pas de limite de débit ni de jeton.
 - Si cette version est plus récente que celle de ccmiru, l'en-tête affiche en jaune, à gauche de l'heure : `⬆ 0.1.8 available · ccmiru update`.
 - Si GitHub ne répond pas, si `curl` est absent ou si la réponse est illisible : rien ne s'affiche, et aucune erreur n'apparaît.
 - Les versions de forme différente de `x.y.z` (pré-versions) sont ignorées.

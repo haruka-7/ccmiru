@@ -78,7 +78,7 @@ pub fn disabled_by_env(value: Option<&OsStr>) -> bool {
     value.is_some_and(|v| !v.is_empty())
 }
 
-const RELEASE_URL: &str = "https://memcat.eu/git/ccmiru/releases/latest";
+const RELEASE_URL: &str = "https://github.com/haruka-7/ccmiru/releases/latest";
 
 /// `curl` sous Unix, `curl.exe` sous Windows (évite l'alias PowerShell), avec
 /// `--ssl-no-revoke` : les proxys d'entreprise bloquent la vérification de révocation.
@@ -191,7 +191,7 @@ pub fn cleanup_old_exe() {
 }
 
 const INSTALLER_URL: &str =
-    "https://memcat.eu/git/ccmiru/releases/latest/download/ccmiru-installer";
+    "https://github.com/haruka-7/ccmiru/releases/latest/download/ccmiru-installer";
 
 /// Dossier des binaires de cargo (`$CARGO_HOME/bin`, sinon `~/.cargo/bin`), canonicalisé.
 fn cargo_bin() -> Option<PathBuf> {
@@ -349,12 +349,12 @@ mod tests {
 
     #[test]
     fn reads_version_from_redirect() {
-        let h = "HTTP/1.1 302 Found\nLocation: https://memcat.eu/git/ccmiru/releases/tag/0.1.8\n\n";
+        let h = "HTTP/1.1 302 Found\nLocation: https://github.com/haruka-7/ccmiru/releases/tag/0.1.8\n\n";
         assert_eq!(parse_location(h).as_deref(), Some("0.1.8"));
         assert_eq!(parse_location("HTTP/1.1 200 OK\n\n"), None);
         assert_eq!(
             parse_location(
-                "Location: https://memcat.eu/git/ccmiru/releases/tag/0.2.0-beta.1\n"
+                "Location: https://github.com/haruka-7/ccmiru/releases/tag/0.2.0-beta.1\n"
             ),
             None
         );
@@ -362,7 +362,7 @@ mod tests {
 
     #[test]
     fn reads_lowercase_location_with_crlf() {
-        let h = "HTTP/2 302\r\nlocation: https://memcat.eu/git/ccmiru/releases/tag/0.1.10\r\n\r\n";
+        let h = "HTTP/2 302\r\nlocation: https://github.com/haruka-7/ccmiru/releases/tag/0.1.10\r\n\r\n";
         assert_eq!(parse_location(h).as_deref(), Some("0.1.10"));
     }
 

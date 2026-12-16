@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installe la dernière version de ccmiru (Linux et macOS).
-#   curl --proto =https --tlsv1.2 -LsSf https://memcat.eu/git/ccmiru/releases/latest/download/ccmiru-installer.sh | sh
+#   curl --proto =https --tlsv1.2 -LsSf https://github.com/haruka-7/ccmiru/releases/latest/download/ccmiru-installer.sh | sh
 #
 # Dossier d'installation : $CCMIRU_INSTALL_DIR, sinon $XDG_BIN_HOME,
 # sinon $XDG_DATA_HOME/../bin, sinon ~/.local/bin. Le PATH n'est pas modifié.
@@ -15,7 +15,7 @@ die() {
 }
 
 main() {
-    base_url=${CCMIRU_DOWNLOAD_URL:-https://memcat.eu/git/ccmiru/releases/latest/download}
+    base_url=${CCMIRU_DOWNLOAD_URL:-https://github.com/haruka-7/ccmiru/releases/latest/download}
 
     case "$(uname -s)-$(uname -m)" in
     Linux-x86_64) target=x86_64-unknown-linux-gnu ;;

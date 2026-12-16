@@ -15,7 +15,7 @@ Please **do not open a public issue** and do not disclose the details publicly b
 
 Preferred channel: **GitHub private vulnerability reporting**
 
-<https://memcat.eu/git/ccmiru/security/advisories/new>
+<https://github.com/haruka-7/ccmiru/security/advisories/new>
 
 Alternative: email **haruka@memcat.eu** with `ccmiru security` in the subject.
 

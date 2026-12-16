@@ -6,11 +6,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Changed
-
-- The documentation moved from the GitHub wiki to the `docs/` folder of the repository.
-- The repository moved from GitHub to `ssh://haruka@memcat.eu:8888/git/ccmiru.git`, and every link to GitHub now points to `https://memcat.eu/git/ccmiru`. This address is not served yet: until it is, the one-line installers, the new-version notice and `ccmiru update` do not work.
-
 ## [0.1.7] - 2026-12-09
 
 ### Added
@@ -90,12 +85,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Options `--claude-dir`, `--all`, `--no-oauth`, `--tick`, `--dump` and `--frame`.
 - CI pipelines: checks on every push, and Linux and Windows x86_64 binaries attached to each release.
 
-[Unreleased]: https://memcat.eu/git/ccmiru/compare/0.1.7...main
-[0.1.7]: https://memcat.eu/git/ccmiru/compare/0.1.6...0.1.7
-[0.1.6]: https://memcat.eu/git/ccmiru/releases/tag/0.1.6
-[0.1.5]: https://memcat.eu/git/ccmiru/releases/tag/0.1.5
-[0.1.4]: https://memcat.eu/git/ccmiru/releases/tag/0.1.4
-[0.1.3]: https://memcat.eu/git/ccmiru/releases/tag/0.1.3
-[0.1.2]: https://memcat.eu/git/ccmiru/releases/tag/0.1.2
-[0.1.1]: https://memcat.eu/git/ccmiru/releases/tag/0.1.1
-[0.1.0]: https://memcat.eu/git/ccmiru/releases/tag/0.1.0
+[Unreleased]: https://github.com/haruka-7/ccmiru/compare/0.1.7...main
+[0.1.7]: https://github.com/haruka-7/ccmiru/compare/0.1.6...0.1.7
+[0.1.6]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.6
+[0.1.5]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.5
+[0.1.4]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.4
+[0.1.3]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.3
+[0.1.2]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.2
+[0.1.1]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.1
+[0.1.0]: https://github.com/haruka-7/ccmiru/releases/tag/0.1.0

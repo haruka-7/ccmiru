@@ -15,8 +15,8 @@ Ce projet en prépare un second : afficher la disponibilité d'une nouvelle vers
   - binaires pour les 5 plateformes actuelles ;
   - archives et sommes de contrôle attachées à la release ;
   - installation en une ligne, **aux mêmes URL** :
-    - `https://memcat.eu/git/ccmiru/releases/latest/download/ccmiru-installer.sh`
-    - `https://memcat.eu/git/ccmiru/releases/latest/download/ccmiru-installer.ps1`
+    - `https://github.com/haruka-7/ccmiru/releases/latest/download/ccmiru-installer.sh`
+    - `https://github.com/haruka-7/ccmiru/releases/latest/download/ccmiru-installer.ps1`
   - notes de release tirées du CHANGELOG ;
   - publication sur crates.io.
 - Les deux scripts d'installation deviennent des fichiers du dépôt, courts et lisibles.
@@ -104,7 +104,7 @@ Fichiers de la 0.1.6 qui ne sont plus produits : `dist-manifest.json`, `sha256.s
 
 1. Détecte la cible avec `uname -s` / `uname -m` : Linux `x86_64` ; Linux `aarch64` ou `arm64` ; Darwin `x86_64` ; Darwin `arm64`. Toute autre combinaison s'arrête avec un message clair.
 2. Dossier d'installation : `CCMIRU_INSTALL_DIR` s'il est défini, sinon `$XDG_BIN_HOME`, sinon `$XDG_DATA_HOME/../bin`, sinon `~/.local/bin`. C'est le même ordre que dist (`install-path` de `dist-workspace.toml`), donc une mise à jour remplace le binaire existant au lieu d'en créer un second. Le dossier est créé s'il manque.
-3. Télécharge l'archive et son `.sha256` depuis `https://memcat.eu/git/ccmiru/releases/latest/download/` avec `curl --proto =https --tlsv1.2 -fsSL`, dans un dossier temporaire supprimé en sortie (`trap`).
+3. Télécharge l'archive et son `.sha256` depuis `https://github.com/haruka-7/ccmiru/releases/latest/download/` avec `curl --proto =https --tlsv1.2 -fsSL`, dans un dossier temporaire supprimé en sortie (`trap`).
 4. Vérifie la somme de contrôle avec `sha256sum` ou, à défaut, `shasum -a 256`. En cas d'écart, le script s'arrête sans rien installer.
 5. Décompresse, copie le binaire dans le dossier d'installation sous un nom temporaire, puis le renomme avec `mv`. Le remplacement est atomique et fonctionne même si ccmiru tourne.
 6. Affiche le chemin installé et la version (`ccmiru --version`). Si le dossier n'est pas dans le `PATH`, il affiche la ligne à ajouter au profil shell.

@@ -15,7 +15,7 @@
 - No new dependency in `Cargo.toml`.
 - One check only, at dashboard startup, in a background thread; never in `--frame`.
 - curl: `curl` (`curl.exe` plus `--ssl-no-revoke` on Windows), `--max-time 10`.
-- Release URL: `https://memcat.eu/git/ccmiru/releases/latest`; installers: `https://memcat.eu/git/ccmiru/releases/latest/download/ccmiru-installer.sh` / `.ps1`.
+- Release URL: `https://github.com/haruka-7/ccmiru/releases/latest`; installers: `https://github.com/haruka-7/ccmiru/releases/latest/download/ccmiru-installer.sh` / `.ps1`.
 - Only `x.y.z` (three unsigned integers) is a version; anything else (prerelease, `v` prefix) is ignored.
 - Header text, yellow: `⬆ {version} available · ccmiru update` left of the clock.
 - Disable: `--no-update-check` or `CCMIRU_NO_UPDATE_CHECK` set to a non-empty value.
@@ -59,15 +59,15 @@
 ```rust
 #[test]
 fn reads_version_from_redirect() {
-    let h = "HTTP/1.1 302 Found\nLocation: https://memcat.eu/git/ccmiru/releases/tag/0.1.8\n\n";
+    let h = "HTTP/1.1 302 Found\nLocation: https://github.com/haruka-7/ccmiru/releases/tag/0.1.8\n\n";
     assert_eq!(parse_location(h).as_deref(), Some("0.1.8"));
     assert_eq!(parse_location("HTTP/1.1 200 OK\n\n"), None);
-    assert_eq!(parse_location("Location: https://memcat.eu/git/ccmiru/releases/tag/0.2.0-beta.1\n"), None);
+    assert_eq!(parse_location("Location: https://github.com/haruka-7/ccmiru/releases/tag/0.2.0-beta.1\n"), None);
 }
 
 #[test]
 fn reads_lowercase_location_with_crlf() {
-    let h = "HTTP/2 302\r\nlocation: https://memcat.eu/git/ccmiru/releases/tag/0.1.10\r\n\r\n";
+    let h = "HTTP/2 302\r\nlocation: https://github.com/haruka-7/ccmiru/releases/tag/0.1.10\r\n\r\n";
     assert_eq!(parse_location(h).as_deref(), Some("0.1.10"));
 }
 
