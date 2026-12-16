@@ -30,16 +30,16 @@ Finished subagents stay visible for 15 minutes; the `a` key shows all of them.
 On Linux and macOS (x86_64 and ARM):
 
 ```sh
-curl --proto =https --tlsv1.2 -LsSf https://github.com/haruka-7/ccmiru/releases/latest/download/ccmiru-installer.sh | sh
+curl --proto =https --tlsv1.2 -LsSf https://memcat.eu/git/ccmiru/releases/latest/download/ccmiru-installer.sh | sh
 ```
 
 On Windows:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -c "irm https://github.com/haruka-7/ccmiru/releases/latest/download/ccmiru-installer.ps1 | iex"
+powershell -ExecutionPolicy Bypass -c "irm https://memcat.eu/git/ccmiru/releases/latest/download/ccmiru-installer.ps1 | iex"
 ```
 
-The scripts (in [`install/`](install)) download the archive for your platform, check its SHA-256 checksum and install `ccmiru` in `$XDG_BIN_HOME`, `$XDG_DATA_HOME/../bin` or `~/.local/bin` (`%USERPROFILE%\.local\bin` on Windows). They do not touch your profile: if the folder is not in your `PATH`, they print the line to add. Set `CCMIRU_INSTALL_DIR` to install somewhere else. The `.tar.gz` / `.zip` archives and their checksums are also attached to each [release](https://github.com/haruka-7/ccmiru/releases).
+The scripts (in [`install/`](install)) download the archive for your platform, check its SHA-256 checksum and install `ccmiru` in `$XDG_BIN_HOME`, `$XDG_DATA_HOME/../bin` or `~/.local/bin` (`%USERPROFILE%\.local\bin` on Windows). They do not touch your profile: if the folder is not in your `PATH`, they print the line to add. Set `CCMIRU_INSTALL_DIR` to install somewhere else. The `.tar.gz` / `.zip` archives and their checksums are also attached to each [release](https://memcat.eu/git/ccmiru/releases).
 
 With Rust 1.82 or newer, from [crates.io](https://crates.io/crates/ccmiru):
 

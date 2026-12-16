@@ -15,7 +15,7 @@
 ## Global Constraints
 
 - Tags `x.y.z` sans « v », sans pré-version ; le workflow vérifie que le tag est égal à `version` dans `Cargo.toml`.
-- URL de base des fichiers : `https://github.com/haruka-7/ccmiru/releases/latest/download/`.
+- URL de base des fichiers : `https://memcat.eu/git/ccmiru/releases/latest/download/`.
 - Noms : `ccmiru-<cible>.tar.gz` / `ccmiru-x86_64-pc-windows-msvc.zip`, plus `<archive>.sha256` au format `<hash>  <nom de l'archive>`. Archives plates : `ccmiru` (ou `ccmiru.exe`), `README.md`, `LICENSE`, `CHANGELOG.md` à la racine.
 - Cibles : `x86_64-unknown-linux-gnu` (`ubuntu-22.04`), `aarch64-unknown-linux-gnu` (`ubuntu-22.04-arm`), `aarch64-apple-darwin` et `x86_64-apple-darwin` (`macos-latest`), `x86_64-pc-windows-msvc` (`windows-latest`). Pas de `ubuntu-latest` pour compiler (glibc).
 - Dossier d'installation `.sh` : `CCMIRU_INSTALL_DIR`, sinon `$XDG_BIN_HOME`, sinon `$XDG_DATA_HOME/../bin`, sinon `~/.local/bin`. `.ps1` : `CCMIRU_INSTALL_DIR`, sinon `$env:USERPROFILE\.local\bin`.

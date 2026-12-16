@@ -12,20 +12,20 @@
 On Linux and macOS (x86_64 and ARM):
 
 ```sh
-curl --proto =https --tlsv1.2 -LsSf https://github.com/haruka-7/ccmiru/releases/latest/download/ccmiru-installer.sh | sh
+curl --proto =https --tlsv1.2 -LsSf https://memcat.eu/git/ccmiru/releases/latest/download/ccmiru-installer.sh | sh
 ```
 
 On Windows:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -c "irm https://github.com/haruka-7/ccmiru/releases/latest/download/ccmiru-installer.ps1 | iex"
+powershell -ExecutionPolicy Bypass -c "irm https://memcat.eu/git/ccmiru/releases/latest/download/ccmiru-installer.ps1 | iex"
 ```
 
-The scripts (in [`install/`](https://github.com/haruka-7/ccmiru/tree/main/install)) download the archive for your platform, check its SHA-256 checksum and install `ccmiru` in `$XDG_BIN_HOME`, `$XDG_DATA_HOME/../bin` or `~/.local/bin` (`%USERPROFILE%\.local\bin` on Windows). They never edit your profile or `PATH`: if the folder is not in your `PATH`, they print the line to add. Set `CCMIRU_INSTALL_DIR` to install somewhere else.
+The scripts (in [`install/`](https://memcat.eu/git/ccmiru/tree/main/install)) download the archive for your platform, check its SHA-256 checksum and install `ccmiru` in `$XDG_BIN_HOME`, `$XDG_DATA_HOME/../bin` or `~/.local/bin` (`%USERPROFILE%\.local\bin` on Windows). They never edit your profile or `PATH`: if the folder is not in your `PATH`, they print the line to add. Set `CCMIRU_INSTALL_DIR` to install somewhere else.
 
 ## Prebuilt binaries
 
-The `.tar.gz` (Linux, macOS) and `.zip` (Windows) archives for x86_64 and ARM64, with their `.sha256` files, are attached to each [release](https://github.com/haruka-7/ccmiru/releases).
+The `.tar.gz` (Linux, macOS) and `.zip` (Windows) archives for x86_64 and ARM64, with their `.sha256` files, are attached to each [release](https://memcat.eu/git/ccmiru/releases).
 
 ```bash
 sha256sum -c ccmiru-x86_64-unknown-linux-gnu.tar.gz.sha256
@@ -45,7 +45,7 @@ ccmiru
 ## From a clone of the repository
 
 ```bash
-git clone https://github.com/haruka-7/ccmiru.git
+git clone ssh://haruka@memcat.eu:8888/git/ccmiru.git
 cd ccmiru
 cargo install --path .
 ```

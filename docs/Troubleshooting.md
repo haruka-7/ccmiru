@@ -62,7 +62,7 @@ The default refresh interval is 1 second. Increase it with `--tick`, for example
 
 ## Reporting a bug
 
-Open an issue at <https://github.com/haruka-7/ccmiru/issues> and include:
+Open an issue at <https://memcat.eu/git/ccmiru/issues> and include:
 
 - your OS (Linux, Windows, WSL) and the ccmiru version (`ccmiru --version`);
 - the output of `ccmiru --dump` if possible (remove anything private first);
