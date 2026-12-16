@@ -187,10 +187,6 @@ git tag x.y.z && git push origin x.y.z
 
 The [Release workflow](.github/workflows/release.yml) builds the five archives, creates the GitHub release with the CHANGELOG section as notes, attaches the installers, then publishes to crates.io. The installers can be tested locally with `sh install/test-installer.sh` (and `install\test-installer.ps1` on Windows).
 
-## Documentation
-
-The [`docs/`](docs/README.md) folder covers [installation](docs/Installation.md), [usage](docs/Usage.md), [data sources](docs/Data-Sources.md), [usage limits](docs/Usage-Limits.md), [development](docs/Development.md) and [troubleshooting](docs/Troubleshooting.md) in more detail.
-
 ## Support
 
 ccmiru is free and developed in my spare time. If it is useful to you and you would like to support its development, you can buy me a coffee on Ko-fi:
